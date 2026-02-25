@@ -3,6 +3,7 @@ const cors = require('cors')
 require('dotenv').config()
 
 const authRoutes = require('./routes/auth')
+const sessionRoutes = require('./routes/sessions')
 
 const app = express()
 const PORT = process.env.PORT || 3001
@@ -12,6 +13,7 @@ app.use(express.json())
 
 // Routes
 app.use('/auth', authRoutes)
+app.use('/sessions', sessionRoutes)
 
 // Health check
 app.get('/', (req, res) => {
