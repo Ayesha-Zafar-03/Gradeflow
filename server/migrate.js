@@ -4,7 +4,22 @@ const path = require('path')
 require('dotenv').config()
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+const db = require('./db/db')
 
+async function migrate() {
+  await db.query(`
+    ALTER TABLE sessions 
+    ADD COLUMN IF NOT EXISTS rubric_text TEXT,
+    ADD COLUMN IF NOT EXISTS total_marks INTEGER DEFAULT 100
+  `)
+  console.log('Columns added!')
+  process.exit(0)
+}
+
+migrate().catch(err => {
+  console.error(err.message)
+  process.exit(1)
+})
 const runMigrations = async () => {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS migrations_log (

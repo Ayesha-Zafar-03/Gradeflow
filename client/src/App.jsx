@@ -4,6 +4,9 @@ import Signup from './pages/Signup'
 import Login from './pages/Login'
 import VerifyEmail from './pages/VerifyEmail'
 import Dashboard from './pages/Dashboard'
+import Sessions from './pages/Sessions'
+import Analytics from './pages/Analytics'
+import Notifications from './pages/Notifications'
 
 const ProtectedRoute = ({ children }) => {
   const { accessToken } = useAuth()
@@ -17,9 +20,31 @@ function AppRoutes() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+
       <Route path="/dashboard" element={
         <ProtectedRoute>
           <Dashboard />
+        </ProtectedRoute>
+      } />
+      <Route path="/dashboard/sessions" element={
+        <ProtectedRoute>
+          <Dashboard>
+            <Sessions />
+          </Dashboard>
+        </ProtectedRoute>
+      } />
+      <Route path="/dashboard/analytics" element={
+        <ProtectedRoute>
+          <Dashboard>
+            <Analytics />
+          </Dashboard>
+        </ProtectedRoute>
+      } />
+      <Route path="/dashboard/notifications" element={
+        <ProtectedRoute>
+          <Dashboard>
+            <Notifications />
+          </Dashboard>
         </ProtectedRoute>
       } />
     </Routes>
