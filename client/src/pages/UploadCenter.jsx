@@ -2,8 +2,6 @@ import { useState, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { Upload, FileText, CheckCircle, XCircle, Loader, X } from 'lucide-react'
 
-const API = import.meta.env.VITE_API_BASE_URL
-
 export default function UploadCenter({ sessionId, onUploadComplete }) {
   const { accessToken } = useAuth()
   const [files, setFiles] = useState([])
@@ -46,7 +44,7 @@ export default function UploadCenter({ sessionId, onUploadComplete }) {
 
     try {
       // Step 1 — Get presigned URL
-      const presignRes = await fetch(`${API}/sessions/${sessionId}/presign`, {
+      const presignRes = await fetch(`/api/sessions/${sessionId}/presign`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -81,7 +79,7 @@ export default function UploadCenter({ sessionId, onUploadComplete }) {
       ))
 
       // Step 3 — Register submission in database
-      const subRes = await fetch(`${API}/sessions/${sessionId}/submissions`, {
+      const subRes = await fetch(`/api/sessions/${sessionId}/submissions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

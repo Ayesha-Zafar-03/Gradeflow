@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { ArrowLeft, Eye, Edit2, X } from 'lucide-react'
 
-const API = import.meta.env.VITE_API_BASE_URL
-
 export default function SessionResults({ session, onBack }) {
   const { accessToken } = useAuth()
   const [submissions, setSubmissions] = useState([])
@@ -24,7 +22,7 @@ export default function SessionResults({ session, onBack }) {
 
   const fetchSubmissions = async () => {
     try {
-      const res = await fetch(`${API}/sessions/${session.id}`, {
+      const res = await fetch(`/api/sessions/${session.id}`, {
         headers: { Authorization: `Bearer ${accessToken}` }
       })
       const data = await res.json()
@@ -39,7 +37,7 @@ export default function SessionResults({ session, onBack }) {
   const handleExportCSV = async () => {
     setExporting(true)
     try {
-      const res = await fetch(`${API}/sessions/${session.id}/export-csv`, {
+      const res = await fetch(`/api/sessions/${session.id}/export-csv`, {
         headers: { Authorization: `Bearer ${accessToken}` }
       })
       const blob = await res.blob()
@@ -60,7 +58,7 @@ export default function SessionResults({ session, onBack }) {
   const handleExportPDF = async () => {
     setExportingPDF(true)
     try {
-      const res = await fetch(`${API}/sessions/${session.id}/export-pdf`, {
+      const res = await fetch(`/api/sessions/${session.id}/export-pdf`, {
         headers: { Authorization: `Bearer ${accessToken}` }
       })
       const blob = await res.blob()
@@ -85,6 +83,7 @@ export default function SessionResults({ session, onBack }) {
   const lowestScore = scores.length > 0 ? Math.min(...scores) : '--'
 
   const getSubmissionLabel = (sub, index) => {
+    if (sub.student_id) return sub.student_id
     return sub.file_name?.replace(/\.[^/.]+$/, '') || `Submission-${index + 1}`
   }
 
@@ -102,7 +101,7 @@ export default function SessionResults({ session, onBack }) {
     if (!newScore) return
     setSaving(true)
     try {
-      await fetch(`${API}/submissions/${overrideModal.id}/override`, {
+      await fetch(`/api/submissions/${overrideModal.id}/override`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -203,7 +202,7 @@ export default function SessionResults({ session, onBack }) {
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#0f172a' }}>
-              {['Submission', 'Status', 'Score', 'Actions'].map(h => (
+              {['Student ID', 'Status', 'Score', 'Actions'].map(h => (
                 <th key={h} style={{
                   padding: '14px 20px', textAlign: 'left',
                   fontSize: 13, color: '#fff', fontWeight: 600
@@ -239,7 +238,14 @@ export default function SessionResults({ session, onBack }) {
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                   >
                     <td style={{ padding: '14px 20px', fontSize: 13, fontWeight: 500, color: '#0f172a' }}>
-                      {getSubmissionLabel(sub, index)}
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                        {sub.student_id || getSubmissionLabel(sub, index)}
+                      </div>
+                      {sub.student_id && (
+                        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                          {sub.file_name?.replace(/\.[^/.]+$/, '') || `Submission-${index + 1}`}
+                        </div>
+                      )}
                       {sub.override_reason && (
                         <div style={{ fontSize: 11, color: '#8b5cf6', marginTop: 2 }}>⚠ Override applied</div>
                       )}
@@ -315,7 +321,7 @@ export default function SessionResults({ session, onBack }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h3 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: 0 }}>
-                {getSubmissionLabel(feedbackModal.sub, 0)}
+                {feedbackModal.sub.student_id || getSubmissionLabel(feedbackModal.sub, 0)}
               </h3>
               <button onClick={() => setFeedbackModal(null)} style={{
                 background: '#f1f5f9', border: 'none', borderRadius: 8,

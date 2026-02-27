@@ -1,7 +1,7 @@
 require('dotenv').config()
 const { Worker } = require('bullmq')
-const { createWorker } = require('tesseract.js')
 const { getFileBuffer } = require('./utils/supabase')
+const { extractText, extractStudentId } = require('./utils/azure')
 const { gradeSubmission } = require('./utils/groq')
 const db = require('./db/db')
 const { Resend } = require('resend')
@@ -15,7 +15,7 @@ const connection = {
 
 console.log('Worker started — waiting for jobs...')
 
-// ─── Job 7: Similarity Check ─────────────────────────────────────────────────
+// ─── Similarity Check ─────────────────────────────────────────────────────────
 function buildNgrams(text, n = 3) {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean)
   const ngrams = new Set()
@@ -78,7 +78,7 @@ async function runSimilarityCheck(submissionId, sessionId, cleanedText) {
   }
 }
 
-// ─── Job 9: Check if session is complete ─────────────────────────────────────
+// ─── Check if session is complete ─────────────────────────────────────────────
 async function checkSessionComplete(sessionId) {
   try {
     const result = await db.query(
@@ -107,7 +107,7 @@ async function checkSessionComplete(sessionId) {
   }
 }
 
-// ─── Job 10: Send email notification ─────────────────────────────────────────
+// ─── Send email notification ───────────────────────────────────────────────────
 async function sendCompletionEmail(sessionId) {
   try {
     const result = await db.query(
@@ -144,9 +144,7 @@ async function sendCompletionEmail(sessionId) {
               </p>
             </div>
             <div style="background: #f1f5f9; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
-              <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">
-                ${data.title}
-              </h2>
+              <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">${data.title}</h2>
               <div style="display: flex; flex-direction: column; gap: 10px;">
                 <div style="display: flex; justify-content: space-between;">
                   <span style="color: #64748b; font-size: 13px;">Total Submissions</span>
@@ -203,44 +201,39 @@ const worker = new Worker('grading', async (job) => {
   )
 
   try {
-    // Step 2 — Download file from Supabase
+    // Step 1 — Download file from Supabase
     console.log(`Downloading file from Supabase: ${fileKey}`)
     const fileBuffer = await getFileBuffer(fileKey)
 
-    // Step 3 — Handle PDF vs Image
-    let imageBuffer = fileBuffer
-    if (fileKey.toLowerCase().endsWith('.pdf')) {
-      console.log('Converting PDF to image...')
-      const { pdf } = await import('pdf-to-img')
-      const pages = []
-      for await (const page of await pdf(fileBuffer, { scale: 2 })) {
-        pages.push(page)
-        break
-      }
-      imageBuffer = pages[0]
-      console.log('PDF converted to image successfully')
+    // Step 2 — Azure CV OCR
+    console.log('Running Azure CV OCR...')
+    const ocrResult = await extractText(fileBuffer)
+
+    if (!ocrResult.success) {
+      throw new Error(`OCR failed: ${ocrResult.error}`)
     }
 
-    // Step 4 — Run Tesseract OCR
-    console.log('Running OCR...')
-    const ocrWorker = await createWorker('eng')
-    const { data: { text } } = await ocrWorker.recognize(imageBuffer)
-    await ocrWorker.terminate()
-    console.log(`OCR complete. Extracted ${text.length} characters`)
+    const text = ocrResult.text
+    console.log(`OCR complete. ${ocrResult.wordCount} words, confidence: ${ocrResult.confidence}%`)
 
-    // Step 5 — Clean text
+    // Step 3 — Clean text
     const cleanedText = text
       .replace(/\s+/g, ' ')
       .replace(/[^\w\s.,!?;:'"()-]/g, '')
       .trim()
 
-    // Step 6 — Save OCR text
+    // Step 4 — Extract Student ID via Groq
+    console.log('Extracting student ID...')
+    const studentId = await extractStudentId(text)
+    console.log(`Student ID: ${studentId || 'Not found'}`)
+
+    // Step 5 — Save OCR text + student ID
     await db.query(
-      `UPDATE submissions SET ocr_text = $1, cleaned_text = $2 WHERE id = $3`,
-      [text, cleanedText, submissionId]
+      `UPDATE submissions SET ocr_text = $1, cleaned_text = $2, student_id = $3 WHERE id = $4`,
+      [text, cleanedText, studentId, submissionId]
     )
 
-    // Step 7 — Get rubric + total_marks from session
+    // Step 6 — Get rubric + total_marks from session
     console.log(`Fetching rubric for session ${sessionId}...`)
     const sessionResult = await db.query(
       `SELECT s.*, r.criteria_json, r.title as rubric_title
@@ -255,12 +248,12 @@ const worker = new Worker('grading', async (job) => {
       || 'Grade this answer based on accuracy, clarity, and completeness.'
     const totalMarks = session?.total_marks || 100
 
-    // Step 8 — Run Groq AI grading
+    // Step 7 — Run Groq AI grading
     console.log('Running AI grading...')
     const gradingResult = await gradeSubmission(cleanedText, rubric, totalMarks)
     console.log(`AI grading complete. Score: ${gradingResult.score}/${totalMarks}`)
 
-    // Step 9 — Save AI results + final_score
+    // Step 8 — Save AI results
     await db.query(
       `UPDATE submissions 
        SET ai_score = $1,
@@ -272,14 +265,14 @@ const worker = new Worker('grading', async (job) => {
       [gradingResult.score, JSON.stringify(gradingResult), submissionId]
     )
 
-    // Step 10 — Similarity check
+    // Step 9 — Similarity check
     console.log('Running similarity check...')
     await runSimilarityCheck(submissionId, sessionId, cleanedText)
 
-    // Step 11 — Check if session is fully complete
+    // Step 10 — Check if session is fully complete
     const sessionComplete = await checkSessionComplete(sessionId)
 
-    // Step 12 — Send email if session complete
+    // Step 11 — Send email if session complete
     if (sessionComplete) {
       await sendCompletionEmail(sessionId)
     }

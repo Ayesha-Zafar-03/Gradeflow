@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { Shield } from 'lucide-react'
 import { LayoutDashboard, BookOpen, BarChart2, Bell, Settings, LogOut } from 'lucide-react'
 const navLinks = [
   { label: 'Dashboard', path: '/dashboard', icon: '🏠' },
@@ -7,6 +8,7 @@ const navLinks = [
   { label: 'Notifications', path: '/dashboard/notifications', icon: '🔔' },
   { label: 'Admin', path: '/admin', icon: '⚙️'},
   { label: 'Analytics', icon: <BarChart2 size={18} />, path: '/dashboard/analytics' },
+  { label: 'Admin', icon: <Shield size={18} />, path: '/dashboard/admin' }
 ]
 
 export default function Sidebar() {

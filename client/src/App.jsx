@@ -7,6 +7,9 @@ import Dashboard from './pages/Dashboard'
 import Sessions from './pages/Sessions'
 import Analytics from './pages/Analytics'
 import Notifications from './pages/Notifications'
+import AdminLogin from './pages/AdminLogin'
+import AdminPanel from './pages/AdminPanel'
+import LandingPage from './pages/LandingPage'
 
 const ProtectedRoute = ({ children }) => {
   const { accessToken } = useAuth()
@@ -16,11 +19,15 @@ const ProtectedRoute = ({ children }) => {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" />} />
-      <Route path="/signup" element={<Signup />} />
+      {/* Landing page — first thing users see */}
+      <Route path="/" element={<LandingPage />} />
+
+      {/* Teacher auth */}
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
 
+      {/* Teacher dashboard (protected) */}
       <Route path="/dashboard" element={
         <ProtectedRoute>
           <Dashboard />
@@ -47,6 +54,10 @@ function AppRoutes() {
           </Dashboard>
         </ProtectedRoute>
       } />
+
+      {/* Admin auth (separate from teacher) */}
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/dashboard" element={<AdminPanel />} />
     </Routes>
   )
 }

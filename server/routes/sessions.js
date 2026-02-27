@@ -8,14 +8,31 @@ const {
   getSessions,
   getSessionById,
   createSubmission,
-  deleteSubmission
+  deleteSubmission,
+  overrideSubmission,
+  getSessionReport,
+  exportSessionCSV,
+  exportSessionPDF,
+  getDashboardStats,
+  getAnalytics
 } = require('../controllers/sessionController')
 
-// Session routes
+// ── IMPORTANT: Static routes MUST come before /:id dynamic routes ──
+
+// Static routes first
+router.get('/analytics', protect, getAnalytics)
+router.get('/dashboard-stats', protect, getDashboardStats)
+
+// Session CRUD
 router.post('/', protect, createSession)
 router.get('/', protect, getSessions)
 router.get('/:id', protect, getSessionById)
 router.post('/:id/submissions', protect, createSubmission)
+router.get('/:id/report', protect, getSessionReport)
+router.get('/:id/export-csv', protect, exportSessionCSV)
+router.get('/:id/export-pdf', protect, exportSessionPDF)
+
+// Presign upload URL
 router.post('/:id/presign', protect, async (req, res) => {
   const { file_name, content_type } = req.body
   if (!file_name || !content_type) {
@@ -35,14 +52,6 @@ router.post('/:id/presign', protect, async (req, res) => {
 // Submission routes
 const submissionRouter = express.Router()
 submissionRouter.delete('/:id', protect, deleteSubmission)
-const { overrideSubmission } = require('../controllers/sessionController')
 submissionRouter.patch('/:id/override', protect, overrideSubmission)
-const { getSessionReport, exportSessionCSV } = require('../controllers/sessionController')
 
-router.get('/:id/report', protect, getSessionReport)
-router.get('/:id/export-csv', protect, exportSessionCSV)
-const { exportSessionPDF } = require('../controllers/sessionController')
-router.get('/:id/export-pdf', protect, exportSessionPDF)
-const { getAnalytics } = require('../controllers/sessionController')
-router.get('/analytics', protect, getAnalytics)
 module.exports = { sessionRouter: router, submissionRouter }

@@ -4,8 +4,6 @@ import { Plus, FileText, Loader, X } from 'lucide-react'
 import UploadCenter from './UploadCenter'
 import SessionResults from './SessionResults'
 
-const API = import.meta.env.VITE_API_BASE_URL
-
 const statusConfig = {
   draft: { label: 'Draft', color: '#94a3b8', bg: '#f1f5f9' },
   queued: { label: 'Queued', color: '#3b82f6', bg: '#dbeafe' },
@@ -15,7 +13,7 @@ const statusConfig = {
   error: { label: 'Error', color: '#ef4444', bg: '#fee2e2' },
 }
 
-export default function Sessions() {
+export default function Sessions({ courseId }) {
   const { accessToken } = useAuth()
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -29,15 +27,18 @@ export default function Sessions() {
   const [uploadSession, setUploadSession] = useState(null)
   const [viewingResults, setViewingResults] = useState(false)
 
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${accessToken || localStorage.getItem('accessToken')}`,
+  }
+
   useEffect(() => {
     fetchSessions()
   }, [])
 
   const fetchSessions = async () => {
     try {
-      const res = await fetch(`${API}/sessions`, {
-        headers: { Authorization: `Bearer ${accessToken}` }
-      })
+      const res = await fetch('/sessions', { headers: authHeaders })
       const data = await res.json()
       setSessions(data.data || [])
     } catch (err) {
@@ -53,13 +54,10 @@ export default function Sessions() {
     setCreating(true)
     setError('')
     try {
-      const res = await fetch(`${API}/sessions`, {
+      const res = await fetch('/sessions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({ title, rubric_text: rubricText, total_marks: totalMarks })
+        headers: authHeaders,
+        body: JSON.stringify({ title, rubric_text: rubricText, total_marks: totalMarks, course_id: courseId || null })
       })
       const data = await res.json()
       if (!res.ok) return setError(data.error)
@@ -99,7 +97,6 @@ export default function Sessions() {
 
   return (
     <div style={{ fontFamily: "'Segoe UI', sans-serif" }}>
-
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
