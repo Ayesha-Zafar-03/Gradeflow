@@ -124,7 +124,6 @@ const createSubmission = async (req, res) => {
 
     const submission = result.rows[0]
 
-    // Add job to grading queue
     await addGradingJob(submission.id, req.params.id, file_key)
 
     res.status(201).json({ data: submission })
@@ -399,6 +398,8 @@ const getDashboardStats = async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch stats.' })
   }
 }
+
+// GET /sessions/analytics
 const getAnalytics = async (req, res) => {
   try {
     const workspaceResult = await db.query(
@@ -420,23 +421,23 @@ const getAnalytics = async (req, res) => {
     // Score distribution
     const scoreDistribution = await db.query(
       `SELECT
-         SUM(CASE WHEN COALESCE(final_score, ai_score) >= 80 THEN 1 ELSE 0 END) as excellent,
-         SUM(CASE WHEN COALESCE(final_score, ai_score) >= 60 AND COALESCE(final_score, ai_score) < 80 THEN 1 ELSE 0 END) as good,
-         SUM(CASE WHEN COALESCE(final_score, ai_score) >= 40 AND COALESCE(final_score, ai_score) < 60 THEN 1 ELSE 0 END) as average,
-         SUM(CASE WHEN COALESCE(final_score, ai_score) < 40 AND COALESCE(final_score, ai_score) IS NOT NULL THEN 1 ELSE 0 END) as poor
+         SUM(CASE WHEN COALESCE(s.final_score, s.ai_score) >= 80 THEN 1 ELSE 0 END) as excellent,
+         SUM(CASE WHEN COALESCE(s.final_score, s.ai_score) >= 60 AND COALESCE(s.final_score, s.ai_score) < 80 THEN 1 ELSE 0 END) as good,
+         SUM(CASE WHEN COALESCE(s.final_score, s.ai_score) >= 40 AND COALESCE(s.final_score, s.ai_score) < 60 THEN 1 ELSE 0 END) as average,
+         SUM(CASE WHEN COALESCE(s.final_score, s.ai_score) < 40 AND COALESCE(s.final_score, s.ai_score) IS NOT NULL THEN 1 ELSE 0 END) as poor
        FROM submissions s
        JOIN sessions se ON s.session_id = se.id
        WHERE se.workspace_id = $1`,
       [workspace_id]
     )
 
-    // Submission status breakdown
+    // Submission status breakdown — fixed ambiguous column
     const statusBreakdown = await db.query(
-      `SELECT status, COUNT(*) as count
-       FROM submissions s
-       JOIN sessions se ON s.session_id = se.id
+      `SELECT sub.status, COUNT(*) as count
+       FROM submissions sub
+       JOIN sessions se ON sub.session_id = se.id
        WHERE se.workspace_id = $1
-       GROUP BY status`,
+       GROUP BY sub.status`,
       [workspace_id]
     )
 
@@ -466,6 +467,94 @@ const getAnalytics = async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch analytics.' })
   }
 }
+
+// GET /sessions/:id/analytics
+const getSessionAnalytics = async (req, res) => {
+  const { id } = req.params
+
+  try {
+    const marksRes = await db.query(
+      `SELECT total_marks FROM sessions WHERE id = $1`,
+      [id]
+    )
+    const marks = marksRes.rows[0]?.total_marks || 100
+
+    // Basic stats
+    const statsRes = await db.query(
+      `SELECT
+        COUNT(*) as total,
+        ROUND(AVG(COALESCE(final_score, ai_score))) as avg_score,
+        MAX(COALESCE(final_score, ai_score)) as highest,
+        MIN(COALESCE(final_score, ai_score)) as lowest,
+        COUNT(CASE WHEN flag_status IS NOT NULL THEN 1 END) as flagged,
+        COUNT(CASE WHEN override_reason IS NOT NULL THEN 1 END) as overridden,
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) >= 0.5 THEN 1 END) as passed,
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) < 0.5 THEN 1 END) as failed
+       FROM submissions
+       WHERE session_id = $1 AND ai_score IS NOT NULL`,
+      [id, marks]
+    )
+
+    const stats = statsRes.rows[0]
+
+    // Score ranges histogram
+    const rangesRes = await db.query(
+      `SELECT
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 0 AND 20 THEN 1 END) as "0-20",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 21 AND 40 THEN 1 END) as "21-40",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 41 AND 60 THEN 1 END) as "41-60",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 61 AND 80 THEN 1 END) as "61-80",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 81 AND 100 THEN 1 END) as "81-100"
+       FROM submissions
+       WHERE session_id = $1 AND ai_score IS NOT NULL`,
+      [id, marks]
+    )
+
+    // Grade bands
+    const bandsRes = await db.query(
+      `SELECT
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 >= 80 THEN 1 END) as "A",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 60 AND 79.99 THEN 1 END) as "B",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 40 AND 59.99 THEN 1 END) as "C",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 BETWEEN 20 AND 39.99 THEN 1 END) as "D",
+        COUNT(CASE WHEN (COALESCE(final_score, ai_score)::float / $2) * 100 < 20 THEN 1 END) as "F"
+       FROM submissions
+       WHERE session_id = $1 AND ai_score IS NOT NULL`,
+      [id, marks]
+    )
+
+    res.json({
+      data: {
+        totalSubmissions: parseInt(stats.total) || 0,
+        avgScore: parseInt(stats.avg_score) || 0,
+        highest: parseInt(stats.highest) || 0,
+        lowest: parseInt(stats.lowest) || 0,
+        flagged: parseInt(stats.flagged) || 0,
+        overridden: parseInt(stats.overridden) || 0,
+        passed: parseInt(stats.passed) || 0,
+        failed: parseInt(stats.failed) || 0,
+        scoreRanges: {
+          '0-20': parseInt(rangesRes.rows[0]['0-20']) || 0,
+          '21-40': parseInt(rangesRes.rows[0]['21-40']) || 0,
+          '41-60': parseInt(rangesRes.rows[0]['41-60']) || 0,
+          '61-80': parseInt(rangesRes.rows[0]['61-80']) || 0,
+          '81-100': parseInt(rangesRes.rows[0]['81-100']) || 0,
+        },
+        gradeBands: {
+          A: parseInt(bandsRes.rows[0]['A']) || 0,
+          B: parseInt(bandsRes.rows[0]['B']) || 0,
+          C: parseInt(bandsRes.rows[0]['C']) || 0,
+          D: parseInt(bandsRes.rows[0]['D']) || 0,
+          F: parseInt(bandsRes.rows[0]['F']) || 0,
+        }
+      }
+    })
+  } catch (err) {
+    console.error('Session analytics error:', err.message)
+    res.status(500).json({ error: 'Failed to fetch session analytics.' })
+  }
+}
+
 module.exports = {
   createSession,
   getSessions,
@@ -477,5 +566,6 @@ module.exports = {
   exportSessionCSV,
   exportSessionPDF,
   getDashboardStats,
-  getAnalytics 
+  getAnalytics,
+  getSessionAnalytics
 }

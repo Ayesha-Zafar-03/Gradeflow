@@ -25,7 +25,7 @@ export const authAPI = {
   signup: (body) => request('/auth/signup', { method: 'POST', body: JSON.stringify(body) }),
   verifyEmail: (body) => request('/auth/verify-email', { method: 'POST', body: JSON.stringify(body) }),
   login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
-  refresh: (body) => request('/auth/refresh', { method: 'POST', body: JSON.stringify(body) }),
+  resendOtp: (body) => request('/auth/resend-otp', { method: 'POST', body: JSON.stringify(body) }),
   logout: () => request('/auth/logout', { method: 'POST' }),
 }
 

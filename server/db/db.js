@@ -3,6 +3,7 @@ require('dotenv').config()
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  ssl: false // Local Postgres does NOT use SSL
 })
 
 pool.connect((err) => {

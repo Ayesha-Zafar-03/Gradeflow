@@ -1,16 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { Plus, FileText, Loader, X } from 'lucide-react'
-import UploadCenter from './UploadCenter'
+import { Plus, FileText, Loader, X, Upload, BarChart2 } from 'lucide-react'
 import SessionResults from './SessionResults'
 
 const statusConfig = {
-  draft: { label: 'Draft', color: '#94a3b8', bg: '#f1f5f9' },
-  queued: { label: 'Queued', color: '#3b82f6', bg: '#dbeafe' },
-  grading: { label: 'Grading', color: '#f59e0b', bg: '#fef9c3' },
-  review_required: { label: 'Review Required', color: '#f59e0b', bg: '#fef9c3' },
-  completed: { label: 'Completed', color: '#22c55e', bg: '#dcfce7' },
-  error: { label: 'Error', color: '#ef4444', bg: '#fee2e2' },
+  draft: { label: 'Draft', color: 'rgb(162,203,139)', bg: 'rgba(162,203,139,0.15)' },
+  queued: { label: 'Queued', color: 'rgb(132,177,121)', bg: 'rgba(132,177,121,0.15)' },
+  grading: { label: 'Grading', color: 'rgb(199,234,187)', bg: 'rgba(199,234,187,0.15)' },
+  review_required: { label: 'Review Required', color: 'rgb(232,245,189)', bg: 'rgba(232,245,189,0.15)' },
+  completed: { label: 'Completed', color: 'rgb(132,177,121)', bg: 'rgba(132,177,121,0.15)' },
+  error: { label: 'Error', color: '#ef4444', bg: 'rgba(239,68,68,0.15)' },
 }
 
 export default function Sessions({ courseId }) {
@@ -32,20 +31,15 @@ export default function Sessions({ courseId }) {
     Authorization: `Bearer ${accessToken || localStorage.getItem('accessToken')}`,
   }
 
-  useEffect(() => {
-    fetchSessions()
-  }, [])
+  useEffect(() => { fetchSessions() }, [])
 
   const fetchSessions = async () => {
     try {
       const res = await fetch('/sessions', { headers: authHeaders })
       const data = await res.json()
       setSessions(data.data || [])
-    } catch (err) {
-      console.error('Failed to fetch sessions:', err)
-    } finally {
-      setLoading(false)
-    }
+    } catch (err) { console.error('Failed to fetch sessions:', err) }
+    finally { setLoading(false) }
   }
 
   const createSession = async () => {
@@ -62,172 +56,201 @@ export default function Sessions({ courseId }) {
       const data = await res.json()
       if (!res.ok) return setError(data.error)
       setSessions(prev => [data.data, ...prev])
-      setTitle('')
-      setRubricText('')
-      setTotalMarks(100)
+      setTitle(''); setRubricText(''); setTotalMarks(100)
       setShowModal(false)
       setUploadSession(data.data)
-    } catch (err) {
-      setError('Failed to create session.')
-    } finally {
-      setCreating(false)
-    }
+    } catch { setError('Failed to create session.') }
+    finally { setCreating(false) }
   }
 
   const closeModal = () => {
-    setShowModal(false)
-    setError('')
-    setTitle('')
-    setRubricText('')
-    setTotalMarks(100)
+    setShowModal(false); setError(''); setTitle(''); setRubricText(''); setTotalMarks(100)
   }
 
   if (viewingResults && selectedSession) {
-    return (
-      <SessionResults
-        session={selectedSession}
-        onBack={() => {
-          setViewingResults(false)
-          setSelectedSession(null)
-          fetchSessions()
-        }}
-      />
-    )
+    return <SessionResults session={selectedSession} onBack={() => { setViewingResults(false); setSelectedSession(null); fetchSessions() }} />
   }
 
   return (
-    <div style={{ fontFamily: "'Segoe UI', sans-serif" }}>
+    <div style={styles.container}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div style={{ width: '100%', maxWidth: 1200, marginBottom: 24, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+  <button
+    onClick={() => window.history.back()} // simple back navigation
+    style={{
+      padding: '6px 12px',
+      borderRadius: 10,
+      border: 'none',
+      background: 'rgb(162,203,139)',
+      color: '#0f172a',
+      fontWeight: 600,
+      cursor: 'pointer',
+      marginBottom: 12
+    }}
+  >
+    ← Back
+  </button>
+</div>
+      <div style={styles.header}>
         <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: '#0f172a', margin: 0 }}>Sessions</h1>
-          <p style={{ fontSize: 13, color: '#94a3b8', margin: '4px 0 0' }}>Manage your grading sessions</p>
+          <h1 style={styles.heading}>Sessions</h1>
+          <p style={styles.subheading}>Manage your grading sessions</p>
         </div>
-        <button onClick={() => setShowModal(true)} style={{
-          display: 'flex', alignItems: 'center', gap: 6,
-          padding: '9px 18px', borderRadius: 10, border: 'none',
-          background: 'linear-gradient(135deg, #16a34a, #15803d)',
-          color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer'
-        }}>
-          <Plus size={15} /> New Session
+        <button style={styles.newBtn} onClick={() => setShowModal(true)}>
+          <Plus size={16} /> New Session
         </button>
       </div>
 
       {/* Sessions Grid */}
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
-          <Loader size={24} color="#16a34a" />
-        </div>
+        <div style={styles.loader}><Loader size={28} color="rgb(132,177,121)" /></div>
       ) : sessions.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '80px 0', color: '#94a3b8' }}>
-          <FileText size={48} color="#e2e8f0" style={{ marginBottom: 12 }} />
-          <p style={{ fontSize: 15, fontWeight: 600, color: '#64748b' }}>No sessions yet</p>
-          <p style={{ fontSize: 13 }}>Click "New Session" to get started</p>
+        <div style={styles.empty}>
+          <FileText size={48} color="rgba(132,177,121,0.3)" style={{ marginBottom: 12 }} />
+          <p style={styles.emptyTitle}>No sessions yet</p>
+          <p style={styles.emptySub}>Click "New Session" to get started</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 16 }}>
+        <div style={styles.grid}>
           {sessions.map(session => {
             const s = statusConfig[session.status] || statusConfig.draft
             return (
-              <div key={session.id}
-                style={{
-                  background: '#fff', borderRadius: 14, padding: '20px 22px',
-                  border: '1px solid #f1f5f9',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                  transition: 'all 0.15s'
-                }}
-                onMouseEnter={e => e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)'}
-                onMouseLeave={e => e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.04)'}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 10, background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <FileText size={18} color="#16a34a" />
-                  </div>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: s.color, background: s.bg, padding: '3px 10px', borderRadius: 999 }}>
-                    {s.label}
-                  </span>
+              <div key={session.id} style={styles.card}>
+                <div style={styles.cardHeader}>
+                  <div style={styles.iconCircle}><FileText size={20} color="rgb(132,177,121)" /></div>
+                  <span style={{ ...styles.status, color: s.color, background: s.bg }}>{s.label}</span>
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>{session.title}</div>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Total Marks: {session.total_marks || 100}</div>
-                <div style={{ fontSize: 12, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 12 }}>
-                  <FileText size={11} />
-                  {session.submission_count || 0} submissions
+                <h2 style={styles.sessionTitle}>{session.title}</h2>
+                <p style={styles.sessionInfo}>Total Marks: {session.total_marks || 100}</p>
+                <p style={styles.sessionInfo}><BarChart2 size={12} /> {session.submission_count || 0} submissions</p>
+                <div style={styles.cardActions}>
+                  <button style={styles.uploadBtn} onClick={() => setUploadSession(session)}><Upload size={14} /> Upload</button>
+                  <button style={styles.viewBtn} onClick={() => { setSelectedSession(session); setViewingResults(true) }}>View Results</button>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button onClick={() => setUploadSession(session)}
-                    style={{ flex: 1, padding: '7px', borderRadius: 8, border: '1.5px solid #e2e8f0', background: '#fff', fontSize: 12, cursor: 'pointer', fontWeight: 500, color: '#374151' }}>
-                    Upload
-                  </button>
-                  <button onClick={() => { setSelectedSession(session); setViewingResults(true) }}
-                    style={{ flex: 1, padding: '7px', borderRadius: 8, border: 'none', background: 'linear-gradient(135deg, #16a34a, #15803d)', fontSize: 12, cursor: 'pointer', fontWeight: 600, color: '#fff' }}>
-                    View Results
-                  </button>
-                </div>
-                <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 8 }}>
-                  {new Date(session.created_at).toLocaleDateString()}
-                </div>
+                <p style={styles.date}>{new Date(session.created_at).toLocaleDateString()}</p>
               </div>
             )
           })}
         </div>
       )}
 
-      {/* New Session Modal */}
+      {/* Create Session Modal */}
       {showModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#fff', borderRadius: 18, padding: '32px', width: 500, boxShadow: '0 20px 60px rgba(0,0,0,0.15)', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', margin: 0 }}>Create New Grading Session</h2>
-              <button onClick={closeModal} style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-                <X size={14} color="#64748b" />
-              </button>
-            </div>
-            <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 24 }}>Fill in the details to start grading</p>
-
-            {error && (
-              <div style={{ background: '#fee2e2', color: '#ef4444', padding: '10px 14px', borderRadius: 8, fontSize: 13, marginBottom: 16 }}>{error}</div>
-            )}
-
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Session Title</label>
-            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Math Test Grade 8"
-              style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1.5px solid #e2e8f0', fontSize: 13, outline: 'none', marginBottom: 16, boxSizing: 'border-box' }} autoFocus />
-
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Grading Rubric</label>
-            <textarea value={rubricText} onChange={e => setRubricText(e.target.value)} placeholder="e.g. Student should explain the types of pronouns properly with examples..." rows={4}
-              style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1.5px solid #e2e8f0', fontSize: 13, outline: 'none', marginBottom: 16, boxSizing: 'border-box', resize: 'vertical', fontFamily: 'inherit' }} />
-
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 6 }}>Total Marks</label>
-            <input type="number" value={totalMarks} onChange={e => setTotalMarks(parseInt(e.target.value))} placeholder="100"
-              style={{ width: '100%', padding: '10px 14px', borderRadius: 9, border: '1.5px solid #e2e8f0', fontSize: 13, outline: 'none', marginBottom: 24, boxSizing: 'border-box' }} />
-
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={closeModal} style={{ flex: 1, padding: '10px', borderRadius: 9, border: '1.5px solid #e2e8f0', background: '#fff', fontSize: 13, cursor: 'pointer', fontWeight: 500 }}>Cancel</button>
-              <button onClick={createSession} disabled={creating}
-                style={{ flex: 1, padding: '10px', borderRadius: 9, border: 'none', background: 'linear-gradient(135deg, #16a34a, #15803d)', color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                {creating ? 'Creating...' : 'Create & Upload Papers →'}
-              </button>
-            </div>
+        <div style={styles.modalOverlay}>
+          <div style={styles.modal}>
+            <button onClick={closeModal} style={styles.modalBack}>← Back</button>
+            <h2>Create New Session</h2>
+            {error && <p style={{ color:'#ef4444', fontSize:12 }}>{error}</p>}
+            <input placeholder="Title" value={title} onChange={e => setTitle(e.target.value)} style={styles.input} />
+            <textarea placeholder="Rubric" value={rubricText} onChange={e => setRubricText(e.target.value)} style={styles.textarea} />
+            <input type="number" placeholder="Total Marks" value={totalMarks} onChange={e => setTotalMarks(e.target.value)} style={styles.input} />
+            <button onClick={createSession} disabled={creating} style={styles.createBtn}>{creating?'Creating...':'Create Session'}</button>
           </div>
         </div>
       )}
 
       {/* Upload Center Modal */}
-      {uploadSession && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: '#fff', borderRadius: 18, padding: '32px', width: 540, maxHeight: '80vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', margin: 0 }}>{uploadSession.title}</h2>
-                <p style={{ fontSize: 12, color: '#94a3b8', margin: '4px 0 0' }}>Upload answer sheets for grading</p>
-              </div>
-              <button onClick={() => { setUploadSession(null); fetchSessions() }} style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-                <X size={16} color="#64748b" />
-              </button>
-            </div>
-            <UploadCenter sessionId={uploadSession.id} onUploadComplete={() => fetchSessions()} />
-          </div>
-        </div>
-      )}
+      {uploadSession && <UploadCenterModal session={uploadSession} onClose={() => { setUploadSession(null); fetchSessions() }} />}
     </div>
   )
+}
+
+/* Upload Center Modal */
+function UploadCenterModal({ session, onClose }) {
+  const { accessToken } = useAuth()
+  const [files, setFiles] = useState([])
+  const [dragging, setDragging] = useState(false)
+  const fileInputRef = useRef()
+
+  const removeFile = (id) => setFiles(prev => prev.filter(f => f.id !== id))
+  const pendingCount = files.filter(f => f.status === 'pending').length
+
+  const uploadAll = async () => {
+    for (const fileObj of files.filter(f=>f.status==='pending')) {
+      setFiles(prev => prev.map(f => f.id===fileObj.id ? { ...f, status:'uploading', progress:10 } : f))
+      try {
+        const presignRes = await fetch(`/api/sessions/${session.id}/presign`, {
+          method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${accessToken}` },
+          body:JSON.stringify({ file_name:fileObj.name, content_type:fileObj.file.type || 'application/octet-stream' })
+        })
+        const presignData = await presignRes.json()
+        if (!presignRes.ok) throw new Error(presignData.error)
+        const { upload_url, file_url } = presignData.data
+
+        await fetch(upload_url, { method:'PUT', headers:{ 'Content-Type': fileObj.file.type }, body:fileObj.file })
+        await fetch(`/api/sessions/${session.id}/submissions`, {
+          method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${accessToken}` },
+          body:JSON.stringify({ file_url, file_key:fileObj.name, file_name:fileObj.name })
+        })
+        setFiles(prev => prev.map(f => f.id===fileObj.id ? { ...f, status:'done', progress:100 } : f))
+      } catch (err) {
+        setFiles(prev => prev.map(f => f.id===fileObj.id ? { ...f, status:'error', error:err.message } : f))
+      }
+    }
+  }
+
+  return (
+    <div style={styles.modalOverlay}>
+      <div style={{ ...styles.modal, background:'#C7EABB' }}>
+        <button onClick={onClose} style={{ ...styles.modalBack, background:'rgb(162,203,139)' }}>← Back</button>
+        <h2>Upload Files for {session.title}</h2>
+
+        <div
+          onDragOver={e => { e.preventDefault(); setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={e => { e.preventDefault(); setDragging(false); setFiles(prev=>[...prev,...Array.from(e.dataTransfer.files).map(file=>({id:Math.random().toString(36).slice(2),file,name:file.name,size:(file.size/1024).toFixed(1)+' KB',status:'pending',progress:0,error:null}))]) }}
+          onClick={()=>fileInputRef.current.click()}
+          style={{ border:`2px dashed ${dragging?'#16a34a':'#94a3b8'}`, borderRadius:16, padding:'48px 32px', textAlign:'center', background: dragging ? '#f0fdf4' : '#fff', cursor:'pointer', marginBottom:20 }}
+        >
+          <input ref={fileInputRef} type="file" multiple onChange={e=>setFiles(prev=>[...prev,...Array.from(e.target.files).map(file=>({id:Math.random().toString(36).slice(2),file,name:file.name,size:(file.size/1024).toFixed(1)+' KB',status:'pending',progress:0,error:null}))])} style={{ display:'none' }} />
+          <Upload size={24} color="#16a34a" />
+          <p style={{ marginTop:12 }}>Drag & drop files here or click to browse</p>
+        </div>
+
+        {files.map(f=>(
+          <div key={f.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', background:'#fff', padding:12, borderRadius:10, marginBottom:8 }}>
+            <div>
+              <div>{f.name}</div>
+              <div style={{ fontSize:11, color:'#64748b' }}>{f.size}</div>
+              {f.status==='uploading' && <Loader size={16} color="#16a34a" />}
+              {f.status==='error' && <span style={{ color:'#ef4444', fontSize:11 }}>{f.error}</span>}
+            </div>
+            <button onClick={()=>removeFile(f.id)} style={{ background:'none', border:'none', cursor:'pointer' }}><X size={15} /></button>
+          </div>
+        ))}
+
+        {pendingCount > 0 && <button onClick={uploadAll} style={{ width:'100%', padding:12, borderRadius:10, border:'none', background:'rgb(132,177,121)', color:'#0f172a', fontWeight:600, cursor:'pointer' }}>Upload {pendingCount} file{pendingCount>1?'s':''}</button>}
+      </div>
+    </div>
+  )
+}
+
+/* Styles */
+const styles = {
+  container: { width: '100vw', minHeight: '100vh', padding: 32, background: '#C7EABB', display: 'flex', flexDirection: 'column', alignItems: 'center', fontFamily: "'Nunito', sans-serif", overflowY: 'auto' },
+  header: { width: '100%', maxWidth: 1200, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 },
+  heading: { fontSize: 24, fontWeight: 700, color: '#0f172a', margin: 0 },
+  subheading: { fontSize: 14, color: 'rgb(132,177,121)', margin: '4px 0 0' },
+  newBtn: { display: 'flex', alignItems: 'center', gap: 6, padding: '10px 18px', borderRadius: 12, border: 'none', background: 'rgb(132,177,121)', color: '#fff', fontWeight: 600, cursor: 'pointer' },
+  loader: { display: 'flex', justifyContent: 'center', padding: 60 },
+  empty: { display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 60, color: 'rgb(132,177,121)' },
+  emptyTitle: { fontSize: 16, fontWeight: 700 },
+  emptySub: { fontSize: 13, marginTop: 4 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16, width: '100%', maxWidth: 1200 },
+  card: { background: '#fff', borderRadius: 16, padding: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column', transition: 'all 0.2s' },
+  cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  iconCircle: { width: 40, height: 40, borderRadius: 12, background: 'rgba(132,177,121,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  status: { fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 999 },
+  sessionTitle: { fontSize: 16, fontWeight: 700, color: '#0f172a', marginBottom: 4 },
+  sessionInfo: { fontSize: 12, color: 'rgb(132,177,121)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 },
+  cardActions: { display: 'flex', gap: 8, marginTop: 8 },
+  uploadBtn: { flex: 1, padding: '8px', borderRadius: 10, border: '1px solid rgb(132,177,121)', background: '#fff', fontSize: 12, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 },
+  viewBtn: { flex: 1, padding: '8px', borderRadius: 10, border: 'none', background: 'rgb(132,177,121)', fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#fff' },
+  date: { fontSize: 11, color: 'rgb(162,203,139)', marginTop: 8 },
+  modalOverlay: { position:'fixed', top:0,left:0,width:'100vw',height:'100vh', background:'rgba(0,0,0,0.35)', display:'flex', justifyContent:'center', alignItems:'center', zIndex:999 },
+  modal: { background:'#fff', borderRadius:16, padding:24, width:'90%', maxWidth:500, maxHeight:'90vh', overflowY:'auto', display:'flex', flexDirection:'column', gap:12 },
+  modalBack: { alignSelf:'flex-start', padding:'6px 12px', borderRadius:10, border:'none', cursor:'pointer', fontWeight:600, marginBottom:12 },
+  input: { padding:10, borderRadius:10, border:'1px solid #cbd5e1', marginBottom:12, width:'100%' },
+  textarea: { padding:10, borderRadius:10, border:'1px solid #cbd5e1', marginBottom:12, width:'100%', minHeight:80 },
+  createBtn: { padding:12, borderRadius:10, border:'none', background:'rgb(132,177,121)', fontWeight:600, cursor:'pointer', color:'#0f172a' }
 }

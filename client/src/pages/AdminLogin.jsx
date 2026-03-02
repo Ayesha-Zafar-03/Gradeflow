@@ -1,7 +1,7 @@
-// client/src/pages/AdminLogin.jsx
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
+import { Shield, User, Lock, Eye, EyeOff } from 'lucide-react'
 
 export default function AdminLogin() {
   const navigate = useNavigate()
@@ -27,50 +27,41 @@ export default function AdminLogin() {
 
   return (
     <div style={styles.container}>
-      {/* Decorative triangles */}
-      <div style={styles.tri1} />
-      <div style={styles.tri2} />
-      <div style={styles.tri3} />
-
       <div style={styles.card}>
         <button style={styles.back} onClick={() => navigate('/')}>← Back</button>
 
         <div style={styles.header}>
-          <div style={styles.iconWrap}>🛡️</div>
+          <Shield size={48} color="rgb(132,177,121)" />
           <h1 style={styles.title}>ADMIN LOGIN</h1>
           <div style={styles.titleLine} />
         </div>
 
         <form onSubmit={handleSubmit} style={styles.form}>
-          <div style={styles.field}>
-            <div style={styles.inputWrap}>
-              <span style={styles.inputIcon}>👤</span>
-              <input
-                style={styles.input}
-                type="text"
-                placeholder="Username"
-                value={form.username}
-                onChange={e => setForm({ ...form, username: e.target.value })}
-                required
-              />
-            </div>
+          <div style={styles.inputWrap}>
+            <User size={18} color="rgb(132,177,121)" />
+            <input
+              style={styles.input}
+              type="text"
+              placeholder="Username"
+              value={form.username}
+              onChange={e => setForm({ ...form, username: e.target.value })}
+              required
+            />
           </div>
 
-          <div style={styles.field}>
-            <div style={styles.inputWrap}>
-              <span style={styles.inputIcon}>🔒</span>
-              <input
-                style={styles.input}
-                type={showPass ? 'text' : 'password'}
-                placeholder="Password"
-                value={form.password}
-                onChange={e => setForm({ ...form, password: e.target.value })}
-                required
-              />
-              <button type="button" style={styles.showBtn} onClick={() => setShowPass(!showPass)}>
-                {showPass ? 'Hide' : 'Show'}
-              </button>
-            </div>
+          <div style={styles.inputWrap}>
+            <Lock size={18} color="rgb(132,177,121)" />
+            <input
+              style={styles.input}
+              type={showPass ? 'text' : 'password'}
+              placeholder="Password"
+              value={form.password}
+              onChange={e => setForm({ ...form, password: e.target.value })}
+              required
+            />
+            <button type="button" style={styles.showBtn} onClick={() => setShowPass(!showPass)}>
+              {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
           </div>
 
           {error && <div style={styles.error}>{error}</div>}
@@ -92,117 +83,64 @@ export default function AdminLogin() {
 
 const styles = {
   container: {
-    minHeight: '100vh',
-    background: 'linear-gradient(135deg, #0a1628 0%, #0d2137 50%, #0a1628 100%)',
+    width: '100vw',
+    height: '100vh',
+    background: '#ffffff',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontFamily: "'Trebuchet MS', sans-serif",
-    position: 'relative',
+    fontFamily: "'Nunito', sans-serif",
     overflow: 'hidden',
-  },
-  tri1: {
-    position: 'absolute', top: '-80px', right: '-80px',
-    width: '300px', height: '300px',
-    background: 'rgba(132,177,121,0.08)',
-    clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
-    transform: 'rotate(20deg)',
-  },
-  tri2: {
-    position: 'absolute', bottom: '-60px', left: '-60px',
-    width: '250px', height: '250px',
-    background: 'rgba(199,234,187,0.06)',
-    clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
-    transform: 'rotate(-30deg)',
-  },
-  tri3: {
-    position: 'absolute', top: '30%', left: '5%',
-    width: '150px', height: '150px',
-    background: 'rgba(162,203,139,0.05)',
-    clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
-    transform: 'rotate(15deg)',
+    position: 'fixed',
+    top: 0,
+    left: 0,
   },
   card: {
-    background: 'rgba(10,22,40,0.85)',
-    border: '1px solid rgba(132,177,121,0.25)',
-    borderRadius: '16px',
-    padding: '40px 36px',
+    background: 'linear-gradient(145deg, rgba(232,245,189,0.7), rgba(199,234,187,0.7), rgba(162,203,139,0.7), rgba(132,177,121,0.7))',
+    borderRadius: '24px',
+    padding: '50px 40px',
     width: '100%',
-    maxWidth: '380px',
-    boxShadow: '0 24px 80px rgba(0,0,0,0.5)',
+    maxWidth: '400px',
+    boxShadow: '0 20px 60px rgba(0,0,0,0.08)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
     backdropFilter: 'blur(12px)',
-    position: 'relative',
-    zIndex: 1,
   },
   back: {
     background: 'none',
     border: 'none',
-    color: 'rgba(199,234,187,0.5)',
+    color: 'rgb(132,177,121)',
     cursor: 'pointer',
-    fontSize: '13px',
-    padding: '0',
+    fontSize: '14px',
+    alignSelf: 'flex-start',
     marginBottom: '24px',
-    display: 'block',
-    letterSpacing: '1px',
+    fontWeight: '600',
   },
-  header: {
-    textAlign: 'center',
-    marginBottom: '32px',
-  },
-  iconWrap: {
-    fontSize: '36px',
-    marginBottom: '12px',
-  },
-  title: {
-    color: 'rgb(199,234,187)',
-    fontSize: '20px',
-    fontWeight: '700',
-    letterSpacing: '3px',
-    margin: '0 0 12px',
-  },
-  titleLine: {
-    height: '2px',
-    background: 'linear-gradient(90deg, transparent, rgb(132,177,121), transparent)',
-    width: '80%',
-    margin: '0 auto',
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '16px',
-  },
-  field: {},
+  header: { textAlign: 'center', marginBottom: '36px' },
+  title: { color: '#0f172a', fontSize: '24px', fontWeight: '800', margin: '16px 0 8px' },
+  titleLine: { width: '60px', height: '3px', background: 'rgb(132,177,121)', margin: '0 auto', borderRadius: '2px' },
+  form: { display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' },
   inputWrap: {
     display: 'flex',
     alignItems: 'center',
-    background: 'rgba(255,255,255,0.04)',
-    border: '1px solid rgba(132,177,121,0.2)',
-    borderRadius: '8px',
-    padding: '0 14px',
+    background: 'rgba(255,255,255,0.9)',
+    border: '1px solid rgba(132,177,121,0.5)',
+    borderRadius: '12px',
+    padding: '10px 14px',
     gap: '10px',
-  },
-  inputIcon: {
-    fontSize: '16px',
-    opacity: 0.6,
+    transition: 'all 0.3s ease',
   },
   input: {
     flex: 1,
-    background: 'none',
     border: 'none',
     outline: 'none',
-    color: '#fff',
     fontSize: '14px',
-    padding: '13px 0',
-    fontFamily: "'Trebuchet MS', sans-serif",
+    fontWeight: 600,
+    color: '#0f172a',
+    background: 'transparent',
   },
-  showBtn: {
-    background: 'none',
-    border: 'none',
-    color: 'rgba(199,234,187,0.5)',
-    cursor: 'pointer',
-    fontSize: '12px',
-    letterSpacing: '1px',
-  },
+  showBtn: { background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' },
   error: {
     background: 'rgba(239,68,68,0.1)',
     border: '1px solid rgba(239,68,68,0.25)',
@@ -214,15 +152,14 @@ const styles = {
   },
   submitBtn: {
     background: 'rgb(132,177,121)',
-    color: '#0a1628',
+    color: '#ffffff',
     border: 'none',
-    borderRadius: '8px',
+    borderRadius: '12px',
     padding: '14px',
-    fontSize: '14px',
+    fontSize: '16px',
     fontWeight: '700',
-    letterSpacing: '2px',
     cursor: 'pointer',
-    marginTop: '8px',
-    transition: 'background 0.2s ease',
+    transition: 'all 0.3s ease',
+    boxShadow: '0 4px 12px rgba(132,177,121,0.25)',
   },
 }

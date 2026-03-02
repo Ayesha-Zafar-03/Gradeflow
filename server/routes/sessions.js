@@ -14,12 +14,12 @@ const {
   exportSessionCSV,
   exportSessionPDF,
   getDashboardStats,
-  getAnalytics
+  getAnalytics,
+  getSessionAnalytics
 } = require('../controllers/sessionController')
 
-// ── IMPORTANT: Static routes MUST come before /:id dynamic routes ──
+// ── Static routes MUST come before /:id dynamic routes ──
 
-// Static routes first
 router.get('/analytics', protect, getAnalytics)
 router.get('/dashboard-stats', protect, getDashboardStats)
 
@@ -27,6 +27,7 @@ router.get('/dashboard-stats', protect, getDashboardStats)
 router.post('/', protect, createSession)
 router.get('/', protect, getSessions)
 router.get('/:id', protect, getSessionById)
+router.get('/:id/analytics', protect, getSessionAnalytics)
 router.post('/:id/submissions', protect, createSubmission)
 router.get('/:id/report', protect, getSessionReport)
 router.get('/:id/export-csv', protect, exportSessionCSV)

@@ -1,7 +1,8 @@
 const express = require('express')
 const router = express.Router()
 const rateLimit = require('express-rate-limit')
-const { signup, verifyEmail, login, refresh, logout } = require('../controllers/authController')
+const { signup, verifyEmail, login, refresh, logout, resendOtp } = require('../controllers/authController')
+
 
 // Rate limit login — max 10 attempts per 15 minutes
 const loginLimiter = rateLimit({
@@ -13,6 +14,7 @@ const loginLimiter = rateLimit({
 router.post('/signup', signup)
 router.post('/verify-email', verifyEmail)
 router.post('/login', loginLimiter, login)
+router.post('/resend-otp', resendOtp)
 router.post('/refresh', refresh)
 router.post('/logout', logout)
 
