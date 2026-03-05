@@ -10,6 +10,8 @@ import Notifications from './pages/Notifications'
 import AdminLogin from './pages/AdminLogin'
 import AdminPanel from './pages/AdminPanel'
 import LandingPage from './pages/LandingPage'
+import RubricManager from './pages/Rubricmanager'   // ← ADD THIS
+import ForgotPassword from './pages/Forgotpassword'
 
 const ProtectedRoute = ({ children }) => {
   const { accessToken } = useAuth()
@@ -25,6 +27,7 @@ function AppRoutes() {
       {/* Teacher auth */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
 
       {/* Teacher dashboard (protected) */}
@@ -52,6 +55,13 @@ function AppRoutes() {
           <Dashboard>
             <Notifications />
           </Dashboard>
+        </ProtectedRoute>
+      } />
+
+      {/* ← ADD THIS ROUTE */}
+      <Route path="/dashboard/rubrics" element={
+        <ProtectedRoute>
+          <RubricManager />
         </ProtectedRoute>
       } />
 

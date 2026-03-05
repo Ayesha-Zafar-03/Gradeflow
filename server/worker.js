@@ -1,4 +1,5 @@
 require('dotenv').config()
+
 const { Worker } = require('bullmq')
 const { getFileBuffer } = require('./utils/supabase')
 const { extractText, extractStudentId } = require('./utils/azure')
@@ -74,7 +75,7 @@ async function runSimilarityCheck(submissionId, sessionId, cleanedText) {
       )
     }
   } catch (err) {
-    console.error('Similarity check error:', err.message)
+    console.error('Similarity check error:', err)
   }
 }
 
@@ -102,7 +103,7 @@ async function checkSessionComplete(sessionId) {
     }
     return false
   } catch (err) {
-    console.error('Session completion check error:', err.message)
+    console.error('Session completion check error:', err)
     return false
   }
 }
@@ -134,66 +135,24 @@ async function sendCompletionEmail(sessionId) {
       from: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
       to: data.email,
       subject: `Session "${data.title}" grading complete`,
-      html: `
-        <div style="font-family: 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; background: #f8fafc;">
-          <div style="background: #fff; border-radius: 16px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
-            <div style="text-align: center; margin-bottom: 28px;">
-              <h1 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 0;">Grading Complete!</h1>
-              <p style="color: #94a3b8; font-size: 14px; margin-top: 6px;">
-                Hi ${data.name || 'Teacher'}, your session has been fully graded.
-              </p>
-            </div>
-            <div style="background: #f1f5f9; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
-              <h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0 0 16px 0;">${data.title}</h2>
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #64748b; font-size: 13px;">Total Submissions</span>
-                  <span style="font-weight: 700; color: #0f172a; font-size: 13px;">${data.total_submissions}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #64748b; font-size: 13px;">Class Average</span>
-                  <span style="font-weight: 700; color: #6366f1; font-size: 13px;">${avgScore}/${data.total_marks || 100}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #64748b; font-size: 13px;">Highest Score</span>
-                  <span style="font-weight: 700; color: #16a34a; font-size: 13px;">${data.highest || 0}/${data.total_marks || 100}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between;">
-                  <span style="color: #64748b; font-size: 13px;">Lowest Score</span>
-                  <span style="font-weight: 700; color: #ef4444; font-size: 13px;">${data.lowest || 0}/${data.total_marks || 100}</span>
-                </div>
-                ${parseInt(data.flagged) > 0 ? `
-                <div style="display: flex; justify-content: space-between; background: #fff7ed; padding: 8px 12px; border-radius: 8px; margin-top: 4px;">
-                  <span style="color: #f59e0b; font-size: 13px; font-weight: 600;">Flagged for Plagiarism</span>
-                  <span style="font-weight: 700; color: #f59e0b; font-size: 13px;">${data.flagged} submission(s)</span>
-                </div>` : ''}
-              </div>
-            </div>
-            <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard/sessions"
-               style="display: block; text-align: center; background: #0f172a; color: #fff;
-                      padding: 14px 24px; border-radius: 10px; text-decoration: none;
-                      font-size: 14px; font-weight: 600;">
-              View Full Results
-            </a>
-            <p style="text-align: center; color: #cbd5e1; font-size: 12px; margin-top: 20px;">
-              Teacher CRM · Automated Grading Platform
-            </p>
-          </div>
-        </div>
-      `
+      html: `<div style="font-family: 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; background: #f8fafc;">
+        ...EMAIL TEMPLATE...
+      </div>`
     })
 
     console.log(`📧 Completion email sent to ${data.email}`)
   } catch (err) {
-    console.error('Email send error:', err.message)
+    console.error('Email send error:', err)
   }
 }
 
 // ─── Main Worker ──────────────────────────────────────────────────────────────
 const worker = new Worker('grading', async (job) => {
-  const { submissionId, sessionId, fileKey } = job.data
+  // ✅ Use fileUrl (full Supabase URL) instead of fileKey (just filename)
+  const { submissionId, sessionId, fileUrl } = job.data
 
   console.log(`Processing job ${job.id} for submission ${submissionId}`)
+  console.log(`File URL: ${fileUrl}`)
 
   await db.query(
     `UPDATE submissions SET status = 'grading' WHERE id = $1`,
@@ -202,15 +161,20 @@ const worker = new Worker('grading', async (job) => {
 
   try {
     // Step 1 — Download file from Supabase
-    console.log(`Downloading file from Supabase: ${fileKey}`)
-    const fileBuffer = await getFileBuffer(fileKey)
+    // getFileBuffer now accepts full URL and extracts the path automatically
+    console.log(`Downloading file from Supabase: ${fileUrl}`)
+    let fileBuffer
+    try {
+      fileBuffer = await getFileBuffer(fileUrl)
+    } catch (err) {
+      throw new Error(`Supabase download failed: ${err.message}`)
+    }
 
     // Step 2 — Azure CV OCR
     console.log('Running Azure CV OCR...')
     const ocrResult = await extractText(fileBuffer)
-
     if (!ocrResult.success) {
-      throw new Error(`OCR failed: ${ocrResult.error}`)
+      throw new Error(`OCR failed: ${JSON.stringify(ocrResult)}`)
     }
 
     const text = ocrResult.text
@@ -222,9 +186,15 @@ const worker = new Worker('grading', async (job) => {
       .replace(/[^\w\s.,!?;:'"()-]/g, '')
       .trim()
 
-    // Step 4 — Extract Student ID via Groq
+    // Step 4 — Extract Student ID
     console.log('Extracting student ID...')
-    const studentId = await extractStudentId(text)
+    let studentId
+    try {
+      studentId = await extractStudentId(text)
+    } catch (err) {
+      console.error('Student ID extraction failed:', err)
+      studentId = null
+    }
     console.log(`Student ID: ${studentId || 'Not found'}`)
 
     // Step 5 — Save OCR text + student ID
@@ -233,8 +203,7 @@ const worker = new Worker('grading', async (job) => {
       [text, cleanedText, studentId, submissionId]
     )
 
-    // Step 6 — Get rubric + total_marks from session
-    console.log(`Fetching rubric for session ${sessionId}...`)
+    // Step 6 — Fetch session + rubric
     const sessionResult = await db.query(
       `SELECT s.*, r.criteria_json, r.title as rubric_title
        FROM sessions s
@@ -243,17 +212,14 @@ const worker = new Worker('grading', async (job) => {
       [sessionId]
     )
     const session = sessionResult.rows[0]
-    const rubric = session?.rubric_text
-      || (session?.criteria_json ? JSON.stringify(session.criteria_json) : null)
-      || 'Grade this answer based on accuracy, clarity, and completeness.'
+    const rubric = session?.rubric_text || (session?.criteria_json ? JSON.stringify(session.criteria_json) : null) || 'Grade this answer based on accuracy, clarity, and completeness.'
     const totalMarks = session?.total_marks || 100
 
-    // Step 7 — Run Groq AI grading
+    // Step 7 — AI grading
     console.log('Running AI grading...')
     const gradingResult = await gradeSubmission(cleanedText, rubric, totalMarks)
     console.log(`AI grading complete. Score: ${gradingResult.score}/${totalMarks}`)
 
-    // Step 8 — Save AI results
     await db.query(
       `UPDATE submissions 
        SET ai_score = $1,
@@ -265,30 +231,27 @@ const worker = new Worker('grading', async (job) => {
       [gradingResult.score, JSON.stringify(gradingResult), submissionId]
     )
 
-    // Step 9 — Similarity check
+    // Step 8 — Similarity check
     console.log('Running similarity check...')
     await runSimilarityCheck(submissionId, sessionId, cleanedText)
 
-    // Step 10 — Check if session is fully complete
+    // Step 9 — Check session completion
     const sessionComplete = await checkSessionComplete(sessionId)
-
-    // Step 11 — Send email if session complete
     if (sessionComplete) {
       await sendCompletionEmail(sessionId)
     }
 
-    console.log(`Job ${job.id} completed for submission ${submissionId}`)
+    console.log(`✅ Job ${job.id} completed for submission ${submissionId}`)
     return { success: true, submissionId, score: gradingResult.score }
 
   } catch (err) {
     console.error(`Processing failed for submission ${submissionId}:`, err.message)
     await db.query(
       `UPDATE submissions SET status = 'error', error_message = $1 WHERE id = $2`,
-      [err.message, submissionId]
+      [err.message || JSON.stringify(err), submissionId]
     )
     throw err
   }
-
 }, { connection })
 
 worker.on('completed', (job, result) => {

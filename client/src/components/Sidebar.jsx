@@ -4,11 +4,11 @@ import { LayoutDashboard, BookOpen, BarChart2, Bell, Settings, LogOut } from 'lu
 const navLinks = [
   { label: 'Dashboard', path: '/dashboard', icon: '🏠' },
   { label: 'Sessions', path: '/dashboard/sessions', icon: '📋' },
-  
+  { label: 'Rubrics', path: '/dashboard/rubrics', icon: '📝' },
   { label: 'Notifications', path: '/dashboard/notifications', icon: '🔔' },
-
+  { label: 'Admin', path: '/admin', icon: '⚙️'},
   { label: 'Analytics', icon: <BarChart2 size={18} />, path: '/dashboard/analytics' },
-  
+  { label: 'Admin', icon: <Shield size={18} />, path: '/dashboard/admin' }
 ]
 
 export default function Sidebar() {

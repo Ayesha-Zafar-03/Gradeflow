@@ -11,8 +11,8 @@ export const AuthProvider = ({ children }) => {
   const [accessToken, setAccessToken] = useState(() => {
     return localStorage.getItem('accessToken') || null
   })
+  const [loading, setLoading] = useState(false)
 
-  // Keep axios default header in sync
   useEffect(() => {
     if (accessToken) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${accessToken}`
@@ -24,13 +24,11 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     const res = await axios.post('/auth/login', { email, password })
     const { access_token, refresh_token, user } = res.data.data
-
     setUser(user)
     setAccessToken(access_token)
     localStorage.setItem('user', JSON.stringify(user))
     localStorage.setItem('accessToken', access_token)
     localStorage.setItem('refreshToken', refresh_token)
-
     return user
   }
 
@@ -43,7 +41,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, accessToken, login, logout }}>
+    <AuthContext.Provider value={{ user, accessToken, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   )

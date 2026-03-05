@@ -5,15 +5,34 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': {
+      '/api/admin': {
         target: 'http://localhost:3001',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        rewrite: path => path.replace(/^\/api/, '')
       },
-      '/auth': 'http://localhost:3001',
-      '/sessions': 'http://localhost:3001',
-      '/submissions': 'http://localhost:3001',
-      '/admin': 'http://localhost:3001',
+      '/api/sessions': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        rewrite: path => path.replace(/^\/api/, '')
+      },
+      '/api/submissions': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+        rewrite: path => path.replace(/^\/api/, '')
+      },
+      '/api/rubrics': {
+      target: 'http://localhost:3001',
+      changeOrigin: true,
+      rewrite: path => path.replace(/^\/api/, '') 
+},
+'/api/auth': {
+  target: 'http://localhost:3001',
+  changeOrigin: true,
+  rewrite: path => path.replace(/^\/api/, '')
+},
+      '/sessions':    { target: 'http://localhost:3001', changeOrigin: true },
+      '/submissions': { target: 'http://localhost:3001', changeOrigin: true },
+      '/auth':        { target: 'http://localhost:3001', changeOrigin: true },
     }
   }
 })

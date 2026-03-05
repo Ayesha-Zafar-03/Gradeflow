@@ -7,11 +7,11 @@ const connection = {
 
 const gradingQueue = new Queue('grading', { connection })
 
-const addGradingJob = async (submissionId, sessionId, fileKey) => {
+const addGradingJob = async (submissionId, sessionId, fileUrl) => {
   const job = await gradingQueue.add('grade-submission', {
     submissionId,
     sessionId,
-    fileKey,
+    fileUrl,  // ✅ full Supabase URL instead of just filename
   }, {
     attempts: 3,
     backoff: { type: 'exponential', delay: 5000 }
