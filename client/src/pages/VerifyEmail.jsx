@@ -1,8 +1,7 @@
-// client/src/pages/VerifyEmail.jsx
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { authAPI } from '../services/api'
-import { ArrowLeft, Mail, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Mail, ShieldCheck, RefreshCw, AlertCircle } from 'lucide-react'
 
 export default function VerifyEmail() {
   const navigate = useNavigate()
@@ -18,7 +17,7 @@ export default function VerifyEmail() {
 
   useEffect(() => {
     setMounted(true)
-    inputRefs.current[0]?.focus()
+    setTimeout(() => inputRefs.current[0]?.focus(), 500)
   }, [])
 
   useEffect(() => {
@@ -78,10 +77,10 @@ export default function VerifyEmail() {
     setError('')
     try {
       await authAPI.verifyEmail({ email, otp: otpString })
-      setSuccess('Email verified! Redirecting to login...')
+      setSuccess('Identity verified! Accessing portal...')
       setTimeout(() => navigate('/login'), 1500)
     } catch (err) {
-      setError(err.message || 'Invalid code. Please try again.')
+      setError(err.message || 'Verification failed. Check the code and try again.')
     } finally {
       setLoading(false)
     }
@@ -91,10 +90,12 @@ export default function VerifyEmail() {
     try {
       await authAPI.resendOtp({ email })
       setCountdown(60)
-      setSuccess('New code sent! Check your inbox.')
+      setSuccess('A fresh code has been sent to your inbox.')
       setError('')
+      setOtp(['', '', '', '', '', ''])
+      inputRefs.current[0].focus()
     } catch {
-      setError('Failed to resend. Please try again.')
+      setError('Unable to resend code. Please try again later.')
     }
   }
 
@@ -102,54 +103,55 @@ export default function VerifyEmail() {
 
   return (
     <div style={s.page}>
-      {/* Decorative background blobs */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes pulse-ring { 0% { opacity: 0.4; transform: scale(0.9); } 50% { opacity: 0.2; transform: scale(1.1); } 100% { opacity: 0.4; transform: scale(0.9); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .otp-input:focus { border-color: rgb(162,203,139) !important; box-shadow: 0 0 20px rgba(132,177,121,0.3) !important; background: rgba(132,177,121,0.15) !important; }
+        .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(132,177,121,0.4) !important; filter: brightness(1.1); }
+        .submit-btn:active:not(:disabled) { transform: translateY(0); }
+        .resend-link:hover { opacity: 0.8; text-decoration: underline; }
+      `}</style>
+
       <div style={s.blob1} />
       <div style={s.blob2} />
-      <div style={s.blob3} />
-
-      {/* Grid overlay */}
       <div style={s.grid} />
 
-      {/* Back button */}
       <button style={s.backBtn} onClick={() => navigate('/signup')}>
-        <ArrowLeft size={15} />
-        <span>Back to Signup</span>
+        <ArrowLeft size={16} /> <span>Return to Registration</span>
       </button>
 
-      {/* Card */}
       <div style={{
         ...s.card,
         opacity: mounted ? 1 : 0,
-        transform: mounted ? 'translateY(0)' : 'translateY(24px)',
-        transition: 'opacity 0.5s ease, transform 0.5s ease',
+        transform: mounted ? 'translateY(0)' : 'translateY(30px)',
       }}>
-
-        {/* Icon */}
-        <div style={s.iconWrap}>
+        <div style={s.iconArea}>
           <div style={s.iconRing} />
           <div style={s.iconInner}>
-            <Mail size={28} color="rgb(132,177,121)" strokeWidth={1.5} />
+            <Mail size={32} color="rgb(132,177,121)" strokeWidth={1.5} />
           </div>
         </div>
 
-        {/* Heading */}
-        <h1 style={s.title}>Check your inbox</h1>
-        <p style={s.subtitle}>
-          We sent a 6-digit code to
-        </p>
-        <p style={s.email}>{email || 'your email'}</p>
+        <h1 style={s.title}>Verify your email</h1>
+        <p style={s.subtitle}>Enter the security code sent to</p>
+        <div style={s.emailBadge}>{email || 'your-email@example.com'}</div>
 
-        {/* Progress bar */}
-        <div style={s.progressWrap}>
-          <div style={{ ...s.progressBar, width: `${(filled / 6) * 100}%` }} />
+        <div style={s.progressRow}>
+          <div style={s.progressTrack}>
+            <div style={{ ...s.progressFill, width: `${(filled / 6) * 100}%` }} />
+          </div>
+          <span style={s.progressText}>{filled} of 6 digits</span>
         </div>
 
-        {/* OTP inputs */}
         <form onSubmit={handleSubmit}>
           <div style={s.otpRow}>
             {otp.map((digit, idx) => (
               <div key={idx} style={s.otpCell}>
                 <input
+                  className="otp-input"
                   ref={el => inputRefs.current[idx] = el}
                   type="text"
                   inputMode="numeric"
@@ -160,335 +162,97 @@ export default function VerifyEmail() {
                   onPaste={handlePaste}
                   style={{
                     ...s.otpInput,
-                    borderColor: digit
-                      ? 'rgb(132,177,121)'
-                      : 'rgba(132,177,121,0.2)',
-                    background: digit
-                      ? 'rgba(132,177,121,0.12)'
-                      : 'rgba(255,255,255,0.03)',
-                    color: digit ? 'rgb(199,234,187)' : 'rgba(255,255,255,0.2)',
-                    boxShadow: digit
-                      ? '0 0 16px rgba(132,177,121,0.25)'
-                      : 'none',
-                    transform: digit ? 'scale(1.06)' : 'scale(1)',
+                    borderColor: digit ? 'rgb(132,177,121)' : 'rgba(132,177,121,0.2)',
+                    color: digit ? '#fff' : 'rgba(255,255,255,0.2)',
+                    backgroundColor: digit ? 'rgba(132,177,121,0.1)' : 'rgba(255,255,255,0.02)',
+                    transform: digit ? 'scale(1.05)' : 'scale(1)',
                   }}
                 />
-                {/* Dot indicator */}
-                <div style={{
-                  ...s.dot,
-                  background: digit ? 'rgb(132,177,121)' : 'rgba(132,177,121,0.2)',
-                  transform: digit ? 'scaleX(1)' : 'scaleX(0.4)',
-                }} />
               </div>
             ))}
           </div>
 
-          {/* Separator */}
-          <div style={s.sep}>
-            <div style={s.sepLine} />
-            <span style={s.sepText}>{filled}/6 digits</span>
-            <div style={s.sepLine} />
-          </div>
-
-          {/* Error / success */}
           {error && (
-            <div style={s.error}>
-              <span style={s.errorDot} />
-              {error}
-            </div>
-          )}
-          {success && (
-            <div style={s.successBox}>
-              <ShieldCheck size={15} color="rgb(132,177,121)" />
-              {success}
+            <div style={s.alertBox} className="error">
+              <AlertCircle size={16} color="#f87171" />
+              <span>{error}</span>
             </div>
           )}
 
-          {/* Submit button */}
+          {success && (
+            <div style={s.alertBox} className="success">
+              <ShieldCheck size={16} color="rgb(132,177,121)" />
+              <span>{success}</span>
+            </div>
+          )}
+
           <button
             type="submit"
+            className="submit-btn"
             disabled={loading || filled < 6}
-            style={{
-              ...s.submitBtn,
-              opacity: (loading || filled < 6) ? 0.5 : 1,
-              cursor: (loading || filled < 6) ? 'not-allowed' : 'pointer',
-            }}
+            style={{ ...s.submitBtn, opacity: (loading || filled < 6) ? 0.6 : 1 }}
           >
             {loading ? (
-              <span style={s.spinnerWrap}>
-                <span style={s.spinner} />
-                Verifying...
-              </span>
+              <div style={s.loaderContent}><div style={s.spinner} /> Securely Verifying...</div>
             ) : (
-              'Verify Email'
+              'Confirm Code & Continue'
             )}
           </button>
         </form>
 
-        {/* Resend */}
-        <div style={s.resendWrap}>
+        <div style={s.footerActions}>
           {countdown > 0 ? (
-            <span style={s.resendTimer}>
-              Resend code in
-              <span style={s.countdown}> {countdown}s</span>
-            </span>
+            <p style={s.timerText}>
+              Expecting a code? Resend available in <span style={s.timeFocus}>{countdown}s</span>
+            </p>
           ) : (
-            <button onClick={handleResend} style={s.resendBtn}>
-              Didn't receive it? <span style={s.resendLink}>Resend Code</span>
+            <button onClick={handleResend} style={s.resendBtn} className="resend-link">
+              <RefreshCw size={14} /> Didn't get it? <b>Resend Code</b>
             </button>
           )}
+          <p style={s.spamNote}>Be sure to check your junk or promotion folders.</p>
         </div>
-
-        {/* Footer note */}
-        <p style={s.footerNote}>
-          Check your spam folder if you can't find the email.
-        </p>
       </div>
-
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes pulse-ring {
-          0% { transform: scale(0.95); opacity: 0.6; }
-          50% { transform: scale(1.05); opacity: 0.3; }
-          100% { transform: scale(0.95); opacity: 0.6; }
-        }
-      `}</style>
     </div>
   )
 }
 
 const s = {
-  page: {
-    minHeight: '100vh',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    fontFamily: "'Nunito', sans-serif",
-    background: '#0a1628',
-    padding: '20px',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-
-  // Background blobs matching color palette
-  blob1: {
-    position: 'absolute', top: '-120px', right: '-80px',
-    width: '400px', height: '400px', borderRadius: '50%',
-    background: 'radial-gradient(circle, rgba(132,177,121,0.12) 0%, transparent 70%)',
-    pointerEvents: 'none',
-  },
-  blob2: {
-    position: 'absolute', bottom: '-100px', left: '-100px',
-    width: '350px', height: '350px', borderRadius: '50%',
-    background: 'radial-gradient(circle, rgba(199,234,187,0.08) 0%, transparent 70%)',
-    pointerEvents: 'none',
-  },
-  blob3: {
-    position: 'absolute', top: '40%', left: '15%',
-    width: '200px', height: '200px', borderRadius: '50%',
-    background: 'radial-gradient(circle, rgba(162,203,139,0.06) 0%, transparent 70%)',
-    pointerEvents: 'none',
-  },
-
-  // Subtle grid
-  grid: {
-    position: 'absolute', inset: 0, pointerEvents: 'none',
-    backgroundImage: `
-      linear-gradient(rgba(132,177,121,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(132,177,121,0.04) 1px, transparent 1px)
-    `,
-    backgroundSize: '48px 48px',
-  },
-
-  backBtn: {
-    position: 'absolute', top: 24, left: 24,
-    background: 'rgba(132,177,121,0.08)',
-    border: '1px solid rgba(132,177,121,0.2)',
-    borderRadius: 8, color: 'rgb(132,177,121)',
-    cursor: 'pointer', display: 'flex', alignItems: 'center',
-    gap: 6, fontWeight: 600, fontSize: 13, padding: '8px 14px',
-    fontFamily: "'Nunito', sans-serif",
-    transition: 'all 0.2s',
-  },
-
-  card: {
-    background: 'rgba(10,22,40,0.85)',
-    backdropFilter: 'blur(20px)',
-    borderRadius: 24,
-    padding: '44px 40px 36px',
-    maxWidth: 420,
-    width: '100%',
-    border: '1px solid rgba(132,177,121,0.18)',
-    boxShadow: '0 32px 80px rgba(0,0,0,0.4), inset 0 1px 0 rgba(132,177,121,0.1)',
-    position: 'relative',
-    zIndex: 1,
-    textAlign: 'center',
-  },
-
-  // Icon
-  iconWrap: {
-    position: 'relative',
-    width: 72, height: 72,
-    margin: '0 auto 24px',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-  iconRing: {
-    position: 'absolute', inset: 0, borderRadius: '50%',
-    border: '2px solid rgba(132,177,121,0.25)',
-    animation: 'pulse-ring 3s ease-in-out infinite',
-  },
-  iconInner: {
-    width: 60, height: 60, borderRadius: '50%',
-    background: 'rgba(132,177,121,0.1)',
-    border: '1px solid rgba(132,177,121,0.3)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-
-  title: {
-    color: '#fff',
-    fontSize: 24, fontWeight: 800,
-    margin: '0 0 8px',
-    letterSpacing: '-0.5px',
-  },
-  subtitle: {
-    color: 'rgba(199,234,187,0.5)',
-    fontSize: 14, margin: '0 0 4px',
-  },
-  email: {
-    color: 'rgb(162,203,139)',
-    fontSize: 14, fontWeight: 700,
-    margin: '0 0 24px',
-    wordBreak: 'break-all',
-  },
-
-  // Progress bar
-  progressWrap: {
-    height: 3, background: 'rgba(132,177,121,0.1)',
-    borderRadius: 999, marginBottom: 24, overflow: 'hidden',
-  },
-  progressBar: {
-    height: '100%',
-    background: 'linear-gradient(90deg, rgb(132,177,121), rgb(199,234,187))',
-    borderRadius: 999,
-    transition: 'width 0.3s ease',
-  },
-
-  // OTP
-  otpRow: {
-    display: 'flex', justifyContent: 'center',
-    gap: 10, marginBottom: 20,
-  },
-  otpCell: {
-    display: 'flex', flexDirection: 'column',
-    alignItems: 'center', gap: 6,
-  },
-  otpInput: {
-    width: 50, height: 58,
-    textAlign: 'center',
-    fontSize: 24, fontWeight: 800,
-    borderRadius: 12,
-    border: '2px solid',
-    outline: 'none',
-    transition: 'all 0.2s ease',
-    fontFamily: "'Nunito', sans-serif",
-  },
-  dot: {
-    width: 20, height: 2,
-    borderRadius: 999,
-    transition: 'all 0.3s ease',
-  },
-
-  // Separator
-  sep: {
-    display: 'flex', alignItems: 'center',
-    gap: 10, marginBottom: 16,
-  },
-  sepLine: {
-    flex: 1, height: 1,
-    background: 'rgba(132,177,121,0.12)',
-  },
-  sepText: {
-    fontSize: 11, color: 'rgba(132,177,121,0.4)',
-    fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase',
-  },
-
-  // Error / success
-  error: {
-    background: 'rgba(239,68,68,0.08)',
-    border: '1px solid rgba(239,68,68,0.2)',
-    borderRadius: 10, color: '#f87171',
-    padding: '10px 14px',
-    marginBottom: 14,
-    fontSize: 13, fontWeight: 600,
-    display: 'flex', alignItems: 'center', gap: 8,
-    textAlign: 'left',
-  },
-  errorDot: {
-    width: 6, height: 6, borderRadius: '50%',
-    background: '#f87171', flexShrink: 0,
-  },
-  successBox: {
-    background: 'rgba(132,177,121,0.08)',
-    border: '1px solid rgba(132,177,121,0.25)',
-    borderRadius: 10, color: 'rgb(162,203,139)',
-    padding: '10px 14px',
-    marginBottom: 14,
-    fontSize: 13, fontWeight: 600,
-    display: 'flex', alignItems: 'center', gap: 8,
-    textAlign: 'left',
-  },
-
-  // Submit
-  submitBtn: {
-    width: '100%',
-    background: 'linear-gradient(135deg, rgb(132,177,121), rgb(162,203,139))',
-    color: '#0a1628',
-    border: 'none', borderRadius: 12,
-    padding: '14px',
-    fontSize: 15, fontWeight: 800,
-    letterSpacing: '0.3px',
-    fontFamily: "'Nunito', sans-serif",
-    transition: 'all 0.2s ease',
-    boxShadow: '0 4px 20px rgba(132,177,121,0.3)',
-    marginBottom: 20,
-  },
-  spinnerWrap: {
-    display: 'flex', alignItems: 'center',
-    justifyContent: 'center', gap: 8,
-  },
-  spinner: {
-    display: 'inline-block',
-    width: 14, height: 14,
-    border: '2px solid rgba(10,22,40,0.3)',
-    borderTopColor: '#0a1628',
-    borderRadius: '50%',
-    animation: 'spin 0.7s linear infinite',
-  },
-
-  // Resend
-  resendWrap: {
-    textAlign: 'center', marginBottom: 16,
-  },
-  resendTimer: {
-    fontSize: 13, color: 'rgba(132,177,121,0.4)', fontWeight: 600,
-  },
-  countdown: {
-    color: 'rgb(132,177,121)', fontWeight: 800,
-  },
-  resendBtn: {
-    background: 'none', border: 'none',
-    fontSize: 13, color: 'rgba(199,234,187,0.5)',
-    cursor: 'pointer', fontFamily: "'Nunito', sans-serif",
-  },
-  resendLink: {
-    color: 'rgb(132,177,121)', fontWeight: 800,
-    textDecoration: 'underline',
-  },
-
-  footerNote: {
-    fontSize: 11, color: 'rgba(132,177,121,0.25)',
-    textAlign: 'center', margin: 0,
-    letterSpacing: '0.2px',
-  },
+  page: { minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', fontFamily: "'Nunito', sans-serif", background: '#0a1628', padding: '24px', position: 'relative', overflow: 'hidden' },
+  blob1: { position: 'absolute', top: -100, right: -100, width: 450, height: 450, borderRadius: '50%', background: 'radial-gradient(circle, rgba(132,177,121,0.15) 0%, transparent 70%)', pointerEvents: 'none' },
+  blob2: { position: 'absolute', bottom: -120, left: -100, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(199,234,187,0.1) 0%, transparent 70%)', pointerEvents: 'none' },
+  grid: { position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: `linear-gradient(rgba(132,177,121,0.05) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(132,177,121,0.05) 1.5px, transparent 1.5px)`, backgroundSize: '40px 40px' },
+  
+  backBtn: { position: 'absolute', top: 32, left: 32, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(132,177,121,0.2)', borderRadius: 12, color: 'rgb(132,177,121)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 13, padding: '10px 18px', transition: 'all 0.2s', zIndex: 10 },
+  
+  card: { background: 'rgba(15, 30, 50, 0.8)', backdropFilter: 'blur(16px)', borderRadius: 32, padding: '48px 40px', maxWidth: 460, width: '100%', border: '1px solid rgba(132,177,121,0.2)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)', zIndex: 1, textAlign: 'center', transition: 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)' },
+  
+  iconArea: { position: 'relative', width: 88, height: 88, margin: '0 auto 32px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  iconRing: { position: 'absolute', inset: 0, borderRadius: '50%', border: '2px dashed rgba(132,177,121,0.3)', animation: 'pulse-ring 4s linear infinite' },
+  iconInner: { width: 68, height: 68, borderRadius: '50%', background: 'rgba(132,177,121,0.12)', border: '1px solid rgba(132,177,121,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 30px rgba(132,177,121,0.15)' },
+  
+  title: { color: '#fff', fontSize: 28, fontWeight: 900, margin: '0 0 8px', letterSpacing: '-0.5px' },
+  subtitle: { color: 'rgba(199,234,187,0.6)', fontSize: 15, margin: 0, fontWeight: 600 },
+  emailBadge: { color: 'rgb(132,177,121)', fontSize: 15, fontWeight: 800, margin: '8px 0 32px', display: 'inline-block', background: 'rgba(132,177,121,0.08)', padding: '4px 12px', borderRadius: 8 },
+  
+  progressRow: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 },
+  progressTrack: { flex: 1, height: 6, background: 'rgba(255,255,255,0.05)', borderRadius: 10, overflow: 'hidden' },
+  progressFill: { height: '100%', background: 'linear-gradient(90deg, rgb(132,177,121), rgb(199,234,187))', borderRadius: 10, transition: 'width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)' },
+  progressText: { fontSize: 11, fontWeight: 800, color: 'rgba(132,177,121,0.6)', textTransform: 'uppercase', letterSpacing: '0.5px' },
+  
+  otpRow: { display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 32 },
+  otpCell: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
+  otpInput: { width: 52, height: 64, textAlign: 'center', fontSize: 26, fontWeight: 900, borderRadius: 16, border: '2.5px solid', outline: 'none', transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)', fontFamily: "'Nunito', sans-serif" },
+  
+  alertBox: { display: 'flex', alignItems: 'center', gap: 10, padding: '14px 18px', borderRadius: 16, fontSize: 14, fontWeight: 700, margin: '-8px 0 24px', textAlign: 'left', animation: 'fadeIn 0.3s ease-out' },
+  
+  submitBtn: { width: '100%', background: 'linear-gradient(135deg, rgb(132,177,121), rgb(162,203,139))', color: '#0a1628', border: 'none', borderRadius: 16, padding: '16px', fontSize: 16, fontWeight: 900, cursor: 'pointer', transition: 'all 0.3s', boxShadow: '0 10px 25px rgba(132,177,121,0.2)', marginBottom: 24 },
+  loaderContent: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  spinner: { width: 18, height: 18, border: '3px solid rgba(10,22,40,0.2)', borderTopColor: '#0a1628', borderRadius: '50%', animation: 'spin 0.8s linear infinite' },
+  
+  footerActions: { display: 'flex', flexDirection: 'column', gap: 12 },
+  timerText: { fontSize: 13, color: 'rgba(255,255,255,0.4)', fontWeight: 600, margin: 0 },
+  timeFocus: { color: 'rgb(132,177,121)', fontWeight: 800 },
+  resendBtn: { background: 'none', border: 'none', color: 'rgba(199,234,187,0.8)', cursor: 'pointer', fontSize: 14, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 0 },
+  spamNote: { fontSize: 12, color: 'rgba(132,177,121,0.3)', margin: 0, fontWeight: 500 }
 }

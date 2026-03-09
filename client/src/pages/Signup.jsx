@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI } from '../services/api'
-import { GraduationCap, User, Mail, Lock, Building2, Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle } from 'lucide-react'
+import { 
+  GraduationCap, User, Mail, Lock, Building2, 
+  Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle, 
+  ChevronLeft 
+} from 'lucide-react'
 
 export default function Signup() {
   const navigate = useNavigate()
@@ -42,9 +46,9 @@ export default function Signup() {
 
   const passwordStrength = () => {
     if (!form.password) return null
-    if (form.password.length < 6) return { label: 'Too short', color: '#ef4444', width: '20%' }
-    if (form.password.length < 8) return { label: 'Weak', color: '#f59e0b', width: '45%' }
-    if (form.password.length < 12) return { label: 'Good', color: 'rgb(132,177,121)', width: '70%' }
+    if (form.password.length < 6) return { label: 'Too short', color: '#ef4444', width: '25%' }
+    if (form.password.length < 8) return { label: 'Weak', color: '#f59e0b', width: '50%' }
+    if (form.password.length < 12) return { label: 'Good', color: 'rgb(132,177,121)', width: '75%' }
     return { label: 'Strong', color: 'rgb(80,140,70)', width: '100%' }
   }
   const strength = passwordStrength()
@@ -58,165 +62,173 @@ export default function Signup() {
   return (
     <div style={s.page}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
-        @keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-6px)} 40%,80%{transform:translateX(6px)} }
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-4px)} 40%,80%{transform:translateX(4px)} }
         @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
-        .signup-card { animation: slideUp 0.55s cubic-bezier(.22,1,.36,1) both; }
-        .error-shake { animation: shake 0.4s ease; }
-        .input-wrap { transition: all 0.2s ease; }
-        .input-wrap:hover { border-color: rgb(162,203,139) !important; }
-        .submit-btn { transition: all 0.22s ease; }
-        .submit-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(132,177,121,0.45) !important; }
-        .back-link:hover { color: rgb(132,177,121) !important; }
-        .field-error { animation: slideUp 0.25s ease; }
+        
+        .card-container { animation: slideUp 0.5s cubic-bezier(0,0,0.2,1) both; }
+        .input-group:focus-within label { color: rgb(80,140,70); }
+        .input-group:focus-within .icon-box { color: rgb(132,177,121); transform: scale(1.1); }
+        .submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(132,177,121,0.4) !important; filter: brightness(1.05); }
+        .submit-btn:active:not(:disabled) { transform: translateY(0); }
+        .hover-link:hover { opacity: 0.8; text-decoration: underline; }
       `}</style>
 
+      {/* Decorative Blobs */}
       <div style={s.blob1} />
       <div style={s.blob2} />
-      <div style={s.blob3} />
       <div style={s.grid} />
 
-      <div className="signup-card" style={s.card}>
+      <div className="card-container" style={s.card}>
+        <button className="hover-link" onClick={() => navigate('/')} style={s.backBtn}>
+          <ChevronLeft size={16} /> Back
+        </button>
 
-        <button className="back-link" onClick={() => navigate('/')} style={s.backBtn}>← Back to home</button>
-
-        {/* Logo */}
-        <div style={s.logoWrap}>
-          <div style={s.logoIcon}><GraduationCap size={26} color="white" /></div>
+        <header style={s.header}>
+          <div style={s.logoIcon}><GraduationCap size={24} color="white" /></div>
           <div>
-            <div style={s.logoTitle}>Teacher CRM</div>
-            <div style={s.logoSub}>Assessment Platform</div>
+            <h1 style={s.heading}>Join TeacherCRM</h1>
+            <p style={s.subheading}>Empowering teachers with smart assessments</p>
           </div>
-        </div>
+        </header>
 
-        <div style={s.headWrap}>
-          <h1 style={s.heading}>Create your account</h1>
-          <p style={s.subheading}>Start grading smarter in minutes — free forever</p>
-        </div>
-
-        {/* Server error */}
         {serverError && (
-          <div className="error-shake" style={s.errorBanner}>
-            <AlertCircle size={15} style={{ flexShrink: 0 }} />
-            <span>{serverError}</span>
+          <div style={s.errorBanner} className="error-shake">
+            <AlertCircle size={14} /> <span>{serverError}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} style={s.form}>
-
-          {/* Text fields */}
           {fields.map(({ name, label, placeholder, type, Icon, required }) => (
-            <div key={name} style={s.fieldWrap}>
-              <label style={s.label}>{label}{!required && <span style={{ color: '#94a3b8', fontWeight: 500, fontSize: 11, marginLeft: 5 }}>(optional)</span>}</label>
-              <div className="input-wrap" style={{ ...s.inputBox, borderColor: errors[name] ? 'rgba(239,68,68,0.5)' : focused === name ? 'rgb(132,177,121)' : 'rgb(220,232,218)', boxShadow: errors[name] ? '0 0 0 3px rgba(239,68,68,0.1)' : focused === name ? '0 0 0 3px rgba(132,177,121,0.15)' : 'none' }}>
-                <Icon size={16} color={errors[name] ? '#ef4444' : focused === name ? 'rgb(132,177,121)' : '#94a3b8'} style={{ flexShrink: 0, transition: 'color 0.2s' }} />
+            <div key={name} className="input-group" style={s.fieldWrap}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                <label style={s.label}>{label}</label>
+                {!required && <span style={s.optionalTag}>Optional</span>}
+              </div>
+              
+              <div style={{
+                ...s.inputBox,
+                borderColor: errors[name] ? '#ef4444' : focused === name ? 'rgb(132,177,121)' : 'rgb(220,232,218)',
+                boxShadow: focused === name ? '0 0 0 4px rgba(132,177,121,0.12)' : 'none'
+              }}>
+                <div className="icon-box" style={{ transition: 'all 0.2s', display: 'flex' }}>
+                   <Icon size={18} color={focused === name ? 'rgb(132,177,121)' : '#94a3b8'} />
+                </div>
                 <input
                   type={type} name={name} placeholder={placeholder} value={form[name]}
-                  onChange={handleChange}
-                  onFocus={() => setFocused(name)}
-                  onBlur={() => setFocused(null)}
-                  required={required}
+                  onChange={handleChange} onFocus={() => setFocused(name)} onBlur={() => setFocused(null)}
                   style={s.input}
                 />
                 {form[name] && !errors[name] && name !== 'school_name' && (
-                  <CheckCircle size={15} color="rgb(132,177,121)" style={{ flexShrink: 0 }} />
+                  <CheckCircle size={16} color="rgb(132,177,121)" />
                 )}
               </div>
-              {errors[name] && <div className="field-error" style={s.fieldError}><AlertCircle size={12} />{errors[name]}</div>}
+              {errors[name] && <div style={s.fieldError}><AlertCircle size={12} /> {errors[name]}</div>}
             </div>
           ))}
 
-          {/* Password field */}
-          <div style={s.fieldWrap}>
-            <label style={s.label}>Password</label>
-            <div className="input-wrap" style={{ ...s.inputBox, borderColor: errors.password ? 'rgba(239,68,68,0.5)' : focused === 'pass' ? 'rgb(132,177,121)' : 'rgb(220,232,218)', boxShadow: errors.password ? '0 0 0 3px rgba(239,68,68,0.1)' : focused === 'pass' ? '0 0 0 3px rgba(132,177,121,0.15)' : 'none' }}>
-              <Lock size={16} color={errors.password ? '#ef4444' : focused === 'pass' ? 'rgb(132,177,121)' : '#94a3b8'} style={{ flexShrink: 0, transition: 'color 0.2s' }} />
+          {/* Password Field */}
+          <div className="input-group" style={s.fieldWrap}>
+            <label style={s.label}>Security Password</label>
+            <div style={{
+              ...s.inputBox,
+              borderColor: errors.password ? '#ef4444' : focused === 'pass' ? 'rgb(132,177,121)' : 'rgb(220,232,218)',
+              boxShadow: focused === 'pass' ? '0 0 0 4px rgba(132,177,121,0.12)' : 'none'
+            }}>
+              <Lock size={18} color={focused === 'pass' ? 'rgb(132,177,121)' : '#94a3b8'} />
               <input
                 type={showPass ? 'text' : 'password'} name="password"
-                placeholder="Min 6 characters" value={form.password}
+                placeholder="6+ characters" value={form.password}
                 onChange={handleChange} onFocus={() => setFocused('pass')} onBlur={() => setFocused(null)}
-                required style={s.input}
+                style={s.input}
               />
               <button type="button" onClick={() => setShowPass(!showPass)} style={s.eyeBtn}>
-                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                {showPass ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {errors.password && <div className="field-error" style={s.fieldError}><AlertCircle size={12} />{errors.password}</div>}
-            {/* Password strength */}
+            
+            {/* Strength Indicator */}
             {strength && !errors.password && (
-              <div style={{ marginTop: 8 }}>
-                <div style={{ height: 4, background: 'rgb(232,245,189)', borderRadius: 999, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: strength.width, background: strength.color, borderRadius: 999, transition: 'all 0.3s ease' }} />
+              <div style={s.strengthContainer}>
+                <div style={s.strengthTrack}>
+                  <div style={{ ...s.strengthFill, width: strength.width, background: strength.color }} />
                 </div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: strength.color, marginTop: 4 }}>{strength.label} password</div>
+                <span style={{ fontSize: 11, fontWeight: 800, color: strength.color }}>{strength.label}</span>
               </div>
             )}
+            {errors.password && <div style={s.fieldError}><AlertCircle size={12} /> {errors.password}</div>}
           </div>
 
-          {/* Terms */}
-          <div style={{ fontSize: 12, color: '#94a3b8', lineHeight: 1.6, fontWeight: 500 }}>
-            By creating an account you agree to our{' '}
-            <span style={{ color: 'rgb(80,130,70)', fontWeight: 700, cursor: 'pointer' }}>Terms of Service</span>{' '}and{' '}
-            <span style={{ color: 'rgb(80,130,70)', fontWeight: 700, cursor: 'pointer' }}>Privacy Policy</span>.
-          </div>
+          <p style={s.termsText}>
+            By signing up, you agree to our <span className="hover-link" style={s.legalLink}>Terms</span> and <span className="hover-link" style={s.legalLink}>Privacy</span>.
+          </p>
 
-          {/* Submit */}
-          <button type="submit" className="submit-btn" disabled={loading} style={{ ...s.submitBtn, opacity: loading ? 0.75 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}>
+          <button type="submit" className="submit-btn" disabled={loading} style={{ ...s.submitBtn, opacity: loading ? 0.8 : 1 }}>
             {loading ? (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-                <span style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.4)', borderTop: '2px solid #fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
-                Creating account...
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                 <div style={s.loader} /> Creating...
+              </div>
             ) : (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-                Create Account <ArrowRight size={16} />
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                Next Step <ArrowRight size={18} strokeWidth={2.5} />
+              </div>
             )}
           </button>
         </form>
 
-        <div style={s.divider}>
-          <div style={s.dividerLine} />
-          <span style={s.dividerText}>already a member?</span>
-          <div style={s.dividerLine} />
-        </div>
-
-        <p style={s.loginText}>
-          <Link to="/login" style={s.loginLink}>Sign in to your account →</Link>
-        </p>
+        <footer style={s.footer}>
+          <div style={s.divider} />
+          <p style={s.loginText}>
+            Already on GradeFlow? <Link to="/login" style={s.loginLink}>Sign In</Link>
+          </p>
+        </footer>
       </div>
     </div>
   )
 }
 
 const s = {
-  page: { minHeight: '100vh', background: 'rgb(248,253,246)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Nunito', sans-serif", position: 'relative', overflow: 'hidden', padding: '40px 20px' },
-  blob1: { position: 'fixed', top: -140, right: -140, width: 420, height: 420, borderRadius: '50%', background: 'radial-gradient(circle, rgba(132,177,121,0.18) 0%, transparent 70%)', pointerEvents: 'none' },
-  blob2: { position: 'fixed', bottom: -100, left: -100, width: 350, height: 350, borderRadius: '50%', background: 'radial-gradient(circle, rgba(199,234,187,0.25) 0%, transparent 70%)', pointerEvents: 'none' },
-  blob3: { position: 'fixed', top: '35%', left: '-5%', width: 220, height: 220, borderRadius: '50%', background: 'radial-gradient(circle, rgba(162,203,139,0.12) 0%, transparent 70%)', pointerEvents: 'none' },
-  grid: { position: 'fixed', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(132,177,121,0.06) 1px, transparent 1px)', backgroundSize: '28px 28px', pointerEvents: 'none' },
-  card: { position: 'relative', zIndex: 1, background: '#fff', borderRadius: 24, padding: '36px 40px 32px', width: '100%', maxWidth: 440, boxShadow: '0 4px 6px rgba(0,0,0,0.03), 0 20px 60px rgba(132,177,121,0.12), 0 0 0 1px rgba(199,234,187,0.6)', display: 'flex', flexDirection: 'column' },
-  backBtn: { background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 13, fontWeight: 600, alignSelf: 'flex-start', marginBottom: 20, padding: 0, fontFamily: 'inherit' },
-  logoWrap: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 },
-  logoIcon: { width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,140,70))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 14px rgba(132,177,121,0.4)' },
-  logoTitle: { fontSize: 15, fontWeight: 800, color: '#0f172a', letterSpacing: '-0.3px' },
-  logoSub: { fontSize: 10, color: 'rgb(132,177,121)', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' },
-  headWrap: { marginBottom: 22 },
-  heading: { fontSize: 24, fontWeight: 900, color: '#0f172a', margin: '0 0 5px', letterSpacing: '-0.5px' },
-  subheading: { fontSize: 13, color: '#64748b', margin: 0, fontWeight: 500 },
-  errorBanner: { display: 'flex', alignItems: 'center', gap: 9, background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 12, padding: '11px 14px', color: '#dc2626', fontSize: 13, fontWeight: 600, marginBottom: 18 },
-  form: { display: 'flex', flexDirection: 'column', gap: 16 },
+  page: { minHeight: '100vh', background: 'rgb(248,253,246)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Nunito', sans-serif", position: 'relative', overflow: 'hidden', padding: 20 },
+  blob1: { position: 'fixed', top: -100, right: -100, width: 400, height: 400, borderRadius: '50%', background: 'rgba(132,177,121,0.1)', filter: 'blur(80px)', pointerEvents: 'none' },
+  blob2: { position: 'fixed', bottom: -100, left: -100, width: 400, height: 400, borderRadius: '50%', background: 'rgba(199,234,187,0.2)', filter: 'blur(80px)', pointerEvents: 'none' },
+  grid: { position: 'fixed', inset: 0, backgroundImage: 'radial-gradient(rgb(199,234,187) 0.5px, transparent 0.5px)', backgroundSize: '30px 30px', opacity: 0.4, pointerEvents: 'none' },
+  
+  card: { position: 'relative', background: '#fff', borderRadius: 28, padding: '40px', width: '100%', maxWidth: 460, boxShadow: '0 10px 40px rgba(0,0,0,0.02), 0 20px 80px rgba(132,177,121,0.08), inset 0 0 0 1px rgb(199,234,187)', zIndex: 1 },
+  
+  backBtn: { background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 24, padding: 0 },
+  
+  header: { display: 'flex', alignItems: 'center', gap: 16, marginBottom: 32 },
+  logoIcon: { width: 48, height: 48, borderRadius: 16, background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,140,70))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 16px rgba(132,177,121,0.3)' },
+  heading: { fontSize: 24, fontWeight: 900, color: '#0f172a', margin: 0, letterSpacing: '-0.5px' },
+  subheading: { fontSize: 14, color: '#64748b', margin: '2px 0 0', fontWeight: 600 },
+  
+  errorBanner: { display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: 12, padding: '12px 16px', color: '#dc2626', fontSize: 13, fontWeight: 700, marginBottom: 24 },
+  
+  form: { display: 'flex', flexDirection: 'column', gap: 20 },
   fieldWrap: { display: 'flex', flexDirection: 'column' },
-  label: { fontSize: 13, fontWeight: 700, color: '#374151', marginBottom: 7 },
-  inputBox: { display: 'flex', alignItems: 'center', gap: 10, border: '1.5px solid rgb(220,232,218)', borderRadius: 12, padding: '11px 14px', background: '#fafffe', transition: 'all 0.2s' },
-  input: { flex: 1, border: 'none', outline: 'none', fontSize: 14, fontWeight: 600, color: '#0f172a', background: 'transparent', fontFamily: 'inherit' },
-  eyeBtn: { background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', display: 'flex', alignItems: 'center', padding: 0 },
-  fieldError: { display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#dc2626', fontWeight: 600, marginTop: 6 },
-  submitBtn: { background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,140,70))', color: '#fff', border: 'none', borderRadius: 12, padding: '13px', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', boxShadow: '0 4px 16px rgba(132,177,121,0.35)', marginTop: 4 },
-  divider: { display: 'flex', alignItems: 'center', gap: 12, margin: '22px 0 0' },
-  dividerLine: { flex: 1, height: 1, background: 'rgb(232,245,189)' },
-  dividerText: { fontSize: 11, color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' },
-  loginText: { textAlign: 'center', fontSize: 13, margin: '12px 0 0', fontWeight: 500 },
-  loginLink: { color: 'rgb(80,130,70)', fontWeight: 800, textDecoration: 'none' },
+  label: { fontSize: 13, fontWeight: 800, color: '#374151', transition: 'color 0.2s' },
+  optionalTag: { fontSize: 11, color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' },
+  
+  inputBox: { display: 'flex', alignItems: 'center', gap: 12, border: '2px solid rgb(220,232,218)', borderRadius: 14, padding: '12px 16px', transition: 'all 0.25s' },
+  input: { flex: 1, border: 'none', outline: 'none', fontSize: 15, fontWeight: 600, color: '#1e293b', background: 'transparent' },
+  eyeBtn: { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#94a3b8' },
+  
+  fieldError: { fontSize: 12, color: '#ef4444', fontWeight: 700, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 },
+  
+  strengthContainer: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 },
+  strengthTrack: { flex: 1, height: 5, background: 'rgb(241, 248, 222)', borderRadius: 10, overflow: 'hidden' },
+  strengthFill: { height: '100%', transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)' },
+  
+  termsText: { fontSize: 12, color: '#94a3b8', textAlign: 'center', lineHeight: 1.5, fontWeight: 600, margin: '4px 0' },
+  legalLink: { color: 'rgb(80,140,70)', fontWeight: 800, cursor: 'pointer' },
+  
+  submitBtn: { display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,140,70))', color: '#fff', border: 'none', borderRadius: 14, padding: '14px', fontSize: 16, fontWeight: 800, cursor: 'pointer', transition: 'all 0.3s', marginTop: 10 },
+  
+  loader: { width: 18, height: 18, border: '3px solid rgba(255,255,255,0.3)', borderTop: '3px solid #fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' },
+  
+  footer: { marginTop: 28 },
+  divider: { height: 1, background: 'rgb(241, 248, 222)', marginBottom: 20 },
+  loginText: { textAlign: 'center', fontSize: 14, fontWeight: 700, color: '#475569', margin: 0 },
+  loginLink: { color: 'rgb(132,177,121)', fontWeight: 900, textDecoration: 'none', marginLeft: 4 }
 }

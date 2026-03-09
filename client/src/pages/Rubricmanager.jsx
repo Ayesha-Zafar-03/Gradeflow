@@ -293,44 +293,46 @@ export default function RubricManager() {
       `}</style>
 
       {/* SIDEBAR — identical to DashboardHome */}
-      <aside style={{ width: 240, minHeight: "100vh", background: "#fff", display: "flex", flexDirection: "column", position: "fixed", left: 0, top: 0, bottom: 0, padding: "24px 0", zIndex: 100, borderRight: "1px solid rgb(199,234,187)" }}>
-        <div style={{ padding: "0 20px 32px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 14, background: "linear-gradient(135deg, rgb(132,177,121), rgb(99,148,89))", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 14px rgba(132,177,121,0.45)" }}>
-              <GraduationCap size={20} color="white" />
-            </div>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 14, color: "#0f172a" }}>Teacher CRM</div>
-              <div style={{ fontSize: 10, color: "#475569" }}>Assessment Platform</div>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ padding: "0 20px 8px", fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.1em" }}>Main Menu</div>
-
-        <nav style={{ flex: 1, padding: "0 12px" }}>
-          {navLinks.map(({ label, icon: Icon, path, badge }) => {
-            const active = location.pathname === path
-            return (
-              <Link key={label} to={path} style={{ textDecoration: "none" }}>
-                <div className="nav-link" style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderRadius: 12, marginBottom: 4, background: active ? "rgba(132,177,121,0.18)" : "transparent", color: active ? "rgb(132,177,121)" : "#64748b", fontWeight: active ? 700 : 400, fontSize: 13, cursor: "pointer", transition: "all 0.15s", borderLeft: active ? "3px solid rgb(132,177,121)" : "3px solid transparent", paddingLeft: active ? 11 : 14 }}>
-                  <Icon size={16} strokeWidth={active ? 2.5 : 1.8} />
-                  <span style={{ flex: 1 }}>{label}</span>
-                  {badge && <span style={{ background: "rgb(132,177,121)", color: "#fff", borderRadius: 999, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>{badge}</span>}
-                  {active && <ChevronRight size={13} />}
+     
+           <aside style={{ width: 236, minHeight: '100vh', background: '#fff', borderRight: '1px solid rgb(199,234,187)', display: 'flex', flexDirection: 'column', position: 'fixed', left: 0, top: 0, bottom: 0, padding: '24px 0', zIndex: 100 }}>
+                <div style={{ padding: '0 20px 28px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{ width: 38, height: 38, borderRadius: 12, background: 'linear-gradient(135deg, rgb(132,177,121), rgb(162,203,139))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(132,177,121,0.3)' }}>
+                      <GraduationCap size={20} color="white" />
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Teacher CRM</div>
+                      <div style={{ fontSize: 10, color: '#94a3b8' }}>Assessment Platform</div>
+                    </div>
+                  </div>
                 </div>
-              </Link>
-            )
-          })}
-        </nav>
-
-        <div style={{ padding: "12px 12px 0", borderTop: "1px solid rgb(199,234,187)" }}>
-          <div onClick={() => { logout(); navigate("/login") }} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 10, color: "#ef4444", fontSize: 13, cursor: "pointer" }}>
-            <LogOut size={15} /><span>Log out</span>
-          </div>
-        </div>
-      </aside>
-
+        
+                <nav style={{ flex: 1, padding: '0 12px' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', padding: '0 8px', marginBottom: 8 }}>Main Menu</div>
+                  {navLinks.map(({ label, icon: Icon, path, badge }) => {
+                    const active = location.pathname === path
+                    return (
+                      <Link key={label} to={path} style={{ textDecoration: 'none' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, marginBottom: 4, background: active ? 'rgb(232,245,189)' : 'transparent', color: active ? 'rgb(132,177,121)' : '#64748b', fontWeight: active ? 600 : 400, fontSize: 13, cursor: 'pointer', transition: 'all 0.15s', borderLeft: active ? '3px solid rgb(132,177,121)' : '3px solid transparent' }}>
+                          <Icon size={16} strokeWidth={active ? 2.5 : 1.8} />
+                          <span style={{ flex: 1 }}>{label}</span>
+                          {badge > 0 && (
+                            <span style={{ background: 'rgb(132,177,121)', color: '#fff', borderRadius: 999, padding: '1px 7px', fontSize: 10, fontWeight: 700 }}>{badge}</span>
+                          )}
+                          {active && <ChevronRight size={13} />}
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </nav>
+        
+                <div style={{ padding: '0 12px', borderTop: '1px solid rgb(199,234,187)', paddingTop: 12 }}>
+                  <div onClick={() => { logout(); navigate('/login') }} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 8, color: '#ef4444', fontSize: 13, cursor: 'pointer' }}>
+                    <LogOut size={15} /><span>Logout</span>
+                  </div>
+                </div>
+              </aside>
+        
       {/* MAIN */}
       <main style={{ marginLeft: 240, flex: 1, minWidth: 0, background: "rgb(232,245,189)" }}>
 

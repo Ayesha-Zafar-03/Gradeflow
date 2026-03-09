@@ -101,14 +101,13 @@ export default function Sessions({ courseId }) {
 
     setCreating(true); setError('')
 
-    // Build payload: send rubric_id if saved rubric selected, else rubric_text
+    // Build payload: send rubric_id if saved rubric selected, else rubric_text + total_marks
     const payload = {
       title,
-      total_marks: parseInt(totalMarks) || 100,
       course_id: courseId || null,
       ...(rubricMode === 'saved'
         ? { rubric_id: selectedRubricId }
-        : { rubric_text: rubricText }
+        : { rubric_text: rubricText, total_marks: parseInt(totalMarks) || 100 }
       )
     }
 
@@ -314,7 +313,7 @@ export default function Sessions({ courseId }) {
         )}
       </main>
 
-      {/* ── Create Session Modal (UPDATED with rubric dropdown) ── */}
+      {/* ── Create Session Modal ── */}
       {showModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 999 }}>
           <div style={{ background: '#fff', borderRadius: 20, padding: 28, width: '90%', maxWidth: 480, maxHeight: '90vh', overflowY: 'auto' }}>
@@ -407,15 +406,17 @@ export default function Sessions({ courseId }) {
               )}
             </div>
 
-            {/* Total Marks */}
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 5 }}>Total Marks</label>
-              <input
-                type="number" placeholder="100" value={totalMarks}
-                onChange={e => setTotalMarks(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid rgb(199,234,187)', fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit' }}
-              />
-            </div>
+            {/* Total Marks — only shown for manual rubric entry */}
+            {rubricMode === 'manual' && (
+              <div style={{ marginBottom: 20 }}>
+                <label style={{ fontSize: 12, fontWeight: 600, color: '#64748b', display: 'block', marginBottom: 5 }}>Total Marks</label>
+                <input
+                  type="number" placeholder="100" value={totalMarks}
+                  onChange={e => setTotalMarks(e.target.value)}
+                  style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid rgb(199,234,187)', fontSize: 13, outline: 'none', boxSizing: 'border-box', fontFamily: 'inherit' }}
+                />
+              </div>
+            )}
 
             <button onClick={createSession} disabled={creating} style={{ width: '100%', padding: 13, borderRadius: 12, border: 'none', background: 'rgb(132,177,121)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: creating ? 'not-allowed' : 'pointer', opacity: creating ? 0.7 : 1 }}>
               {creating ? 'Creating...' : 'Create Session'}
