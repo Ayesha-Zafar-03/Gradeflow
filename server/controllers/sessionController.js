@@ -1,8 +1,7 @@
 // v2 — student_id fix loaded
 console.log("sessionController v2 loaded — student_id fix active")
 const db = require('../db/db')
-const { addGradingJob } = require('../utils/queue')
-const puppeteer = require('puppeteer')
+const { processGrading } = require('../utils/grader')
 
 // ── Helper: get best student label ────────────────────────────────────────────
 const getStudentLabel = (row, index) => {
@@ -104,8 +103,9 @@ const createSubmission = async (req, res) => {
       [req.params.id, file_url, file_name]
     )
     const submission = result.rows[0]
-    await addGradingJob(submission.id, req.params.id, submission.file_url)
-    res.status(201).json({ data: submission })
+    await processGrading(submission.id, req.params.id, submission.file_url)
+    const updated = await db.query('SELECT * FROM submissions WHERE id = $1', [submission.id])
+    res.status(201).json({ data: updated.rows[0] })
   } catch (err) {
     console.error('Create submission error:', err.message)
     res.status(500).json({ error: 'Failed to create submission.' })
@@ -331,7 +331,22 @@ const exportSessionPDF = async (req, res) => {
     </body>
     </html>`
 
-    const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] })
+    // Launch Chromium — use @sparticuz/chromium on Vercel, local puppeteer in dev
+    const isServerless = process.env.NODE_ENV === 'production' || process.env.VERCEL
+    let browser
+    if (isServerless) {
+      const chromium = require('@sparticuz/chromium')
+      const puppeteerCore = require('puppeteer-core')
+      browser = await puppeteerCore.launch({
+        args: [...chromium.args, '--no-sandbox'],
+        executablePath: await chromium.executablePath(),
+        headless: true,
+      })
+    } else {
+      const puppeteer = require('puppeteer')
+      browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] })
+    }
+
     const page = await browser.newPage()
     await page.setContent(html, { waitUntil: 'networkidle0' })
     const pdfBuffer = await page.pdf({

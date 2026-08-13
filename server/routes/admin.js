@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken')
 const {
   getAdminStats, getUsers, getAllSessions, deleteUser, updateUserPlan
 } = require('../controllers/adminController')
-const { gradingQueue, addGradingJob } = require('../utils/queue')
+const { processGrading } = require('../utils/grader')
 
 const verifyAdmin = (req, res, next) => {
   const auth = req.headers.authorization
@@ -111,7 +111,7 @@ router.get('/sessions/:sessionId', verifyAdmin, async (req, res) => {
   }
 })
 
-// Reprocess ALL submissions in a session — reset DB + re-queue each job
+// Reprocess ALL submissions in a session — reset DB + grade each inline (Vercel-native)
 router.post('/sessions/:sessionId/reprocess', verifyAdmin, async (req, res) => {
   const { sessionId } = req.params
   try {
@@ -121,7 +121,6 @@ router.post('/sessions/:sessionId/reprocess', verifyAdmin, async (req, res) => {
     if (subsRes.rows.length === 0)
       return res.status(404).json({ error: 'No submissions found for this session.' })
 
-    // Reset all AI fields — preserve student_id, file_name, file_url
     await db.query(
       `UPDATE submissions
        SET status = 'queued',
@@ -133,18 +132,17 @@ router.post('/sessions/:sessionId/reprocess', verifyAdmin, async (req, res) => {
     )
     await db.query(`UPDATE sessions SET status = 'grading' WHERE id = $1`, [sessionId])
 
-    // Re-queue every submission
-    let queued = 0
+    let processed = 0
     for (const sub of subsRes.rows) {
       try {
-        await addGradingJob(sub.id, sessionId, sub.file_url)
-        queued++
-      } catch (qErr) {
-        console.error(`Failed to queue submission ${sub.id}:`, qErr.message)
+        await processGrading(sub.id, sessionId, sub.file_url)
+        processed++
+      } catch (gErr) {
+        console.error(`Failed to grade submission ${sub.id}:`, gErr.message)
       }
     }
 
-    res.json({ message: `Reprocessing ${queued} of ${subsRes.rows.length} submissions.`, count: queued })
+    res.json({ message: `Reprocessed ${processed} of ${subsRes.rows.length} submissions.`, count: processed })
   } catch (err) {
     console.error('Session reprocess error:', err.message)
     res.status(500).json({ error: `Failed to reprocess session: ${err.message}` })
@@ -188,8 +186,8 @@ router.post('/submissions/:submissionId/reprocess', verifyAdmin, async (req, res
        WHERE id = $1`, [submissionId]
     )
 
-    await addGradingJob(sub.id, sub.session_id, sub.file_url)
-    res.json({ message: 'Submission queued for reprocessing.' })
+    await processGrading(sub.id, sub.session_id, sub.file_url)
+    res.json({ message: 'Submission reprocessed.' })
   } catch (err) {
     console.error('Submission reprocess error:', err.message)
     res.status(500).json({ error: `Failed to reprocess submission: ${err.message}` })
@@ -211,85 +209,84 @@ router.delete('/submissions/:submissionId', verifyAdmin, async (req, res) => {
   }
 })
 
-// ── Queue Health ───────────────────────────────────────────────────────────
+// ── Grading status (replaces old BullMQ queue monitoring) ──────────────────────
 router.get('/queue/stats', verifyAdmin, async (req, res) => {
   try {
-    const [waiting, active, failed, completed, delayed] = await Promise.all([
-      gradingQueue.getWaitingCount(),
-      gradingQueue.getActiveCount(),
-      gradingQueue.getFailedCount(),
-      gradingQueue.getCompletedCount(),
-      gradingQueue.getDelayedCount(),
-    ])
-    res.json({ data: { waiting, active, failed, completed, delayed } })
+    const result = await db.query(`SELECT status, COUNT(*) as count FROM submissions GROUP BY status`)
+    const stats = { queued: 0, grading: 0, review_required: 0, completed: 0, error: 0 }
+    for (const row of result.rows) stats[row.status] = parseInt(row.count)
+    res.json({ data: stats })
   } catch (err) {
     console.error('Queue stats error:', err.message)
-    res.status(500).json({ error: 'Failed to fetch queue stats.' })
+    res.status(500).json({ error: 'Failed to fetch grading stats.' })
   }
 })
 
 router.get('/queue/failed', verifyAdmin, async (req, res) => {
   try {
-    const jobs = await gradingQueue.getFailed(0, 49)
-    const data = jobs.map(job => ({
-      id:           job.id,
-      submissionId: job.data?.submissionId,
-      sessionId:    job.data?.sessionId,
-      fileUrl:      job.data?.fileUrl,
-      error:        job.failedReason || 'Unknown error',
-      attempts:     job.attemptsMade,
-      timestamp:    job.timestamp  ? new Date(job.timestamp).toISOString()  : null,
-      finishedOn:   job.finishedOn ? new Date(job.finishedOn).toISOString() : null,
-    }))
-    res.json({ data })
+    const result = await db.query(
+      `SELECT id, session_id, file_url, error_message, created_at
+       FROM submissions WHERE status = 'error' ORDER BY created_at DESC LIMIT 50`
+    )
+    res.json({ data: result.rows })
   } catch (err) {
-    console.error('Failed jobs error:', err.message)
-    res.status(500).json({ error: 'Failed to fetch failed jobs.' })
+    console.error('Failed submissions error:', err.message)
+    res.status(500).json({ error: 'Failed to fetch failed submissions.' })
   }
 })
 
 router.post('/queue/failed/retry-all', verifyAdmin, async (req, res) => {
   try {
-    const jobs = await gradingQueue.getFailed(0, 999)
-    await Promise.all(jobs.map(job => job.retry()))
-    res.json({ message: `${jobs.length} job(s) queued for retry.` })
+    const result = await db.query(`SELECT id, session_id, file_url FROM submissions WHERE status = 'error'`)
+    let retried = 0
+    for (const sub of result.rows) {
+      try {
+        await processGrading(sub.id, sub.session_id, sub.file_url)
+        retried++
+      } catch (gErr) {
+        console.error(`Retry failed for ${sub.id}:`, gErr.message)
+      }
+    }
+    res.json({ message: `${retried} submission(s) reprocessed.` })
   } catch (err) {
     console.error('Retry all error:', err.message)
-    res.status(500).json({ error: 'Failed to retry all jobs.' })
+    res.status(500).json({ error: 'Failed to retry submissions.' })
   }
 })
 
 router.post('/queue/failed/:jobId/retry', verifyAdmin, async (req, res) => {
   try {
-    const job = await gradingQueue.getJob(req.params.jobId)
-    if (!job) return res.status(404).json({ error: 'Job not found.' })
-    await job.retry()
-    res.json({ message: `Job ${req.params.jobId} queued for retry.` })
+    const sub = await db.query(`SELECT id, session_id, file_url FROM submissions WHERE id = $1`, [req.params.jobId])
+    if (sub.rows.length === 0) return res.status(404).json({ error: 'Submission not found.' })
+    await processGrading(sub.rows[0].id, sub.rows[0].session_id, sub.rows[0].file_url)
+    res.json({ message: `Submission ${req.params.jobId} reprocessed.` })
   } catch (err) {
-    console.error('Retry job error:', err.message)
-    res.status(500).json({ error: 'Failed to retry job.' })
+    console.error('Retry submission error:', err.message)
+    res.status(500).json({ error: 'Failed to retry submission.' })
   }
 })
 
 router.delete('/queue/failed', verifyAdmin, async (req, res) => {
   try {
-    await gradingQueue.clean(0, 999, 'failed')
-    res.json({ message: 'All failed jobs cleared.' })
+    await db.query(`UPDATE submissions SET status = 'queued', error_message = NULL WHERE status = 'error'`)
+    res.json({ message: 'All failed submissions cleared.' })
   } catch (err) {
-    console.error('Clear queue error:', err.message)
-    res.status(500).json({ error: 'Failed to clear failed jobs.' })
+    console.error('Clear error error:', err.message)
+    res.status(500).json({ error: 'Failed to clear failed submissions.' })
   }
 })
 
 router.delete('/queue/failed/:jobId', verifyAdmin, async (req, res) => {
   try {
-    const job = await gradingQueue.getJob(req.params.jobId)
-    if (!job) return res.status(404).json({ error: 'Job not found.' })
-    await job.remove()
-    res.json({ message: `Job ${req.params.jobId} deleted.` })
+    const result = await db.query(
+      `UPDATE submissions SET status = 'queued', error_message = NULL WHERE id = $1 RETURNING id`,
+      [req.params.jobId]
+    )
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Submission not found.' })
+    res.json({ message: `Submission ${req.params.jobId} reset to queued.` })
   } catch (err) {
-    console.error('Delete job error:', err.message)
-    res.status(500).json({ error: 'Failed to delete job.' })
+    console.error('Reset submission error:', err.message)
+    res.status(500).json({ error: 'Failed to reset submission.' })
   }
 })
 

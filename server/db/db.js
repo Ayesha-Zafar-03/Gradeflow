@@ -1,9 +1,13 @@
 const { Pool } = require('pg')
 require('dotenv').config()
 
+// Use SSL when connecting to a cloud Postgres (Supabase/Neon/RDS)
+const useSsl = /supabase|neon|sslmode=require|amazonaws/.test(process.env.DATABASE_URL || '')
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: false // Local Postgres does NOT use SSL
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  max: process.env.NODE_ENV === 'production' ? 1 : 10,
 })
 
 pool.connect((err) => {

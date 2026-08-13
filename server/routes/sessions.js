@@ -4,7 +4,7 @@ const { protect } = require('../middleware/auth')
 const { generatePresignedUrl } = require('../utils/supabase')
 const { v4: uuidv4 } = require('uuid')
 const db = require('../db/db')
-const { addGradingJob } = require('../utils/queue')
+const { processGrading } = require('../utils/grader')
 const {
   createSession,
   getSessions,
@@ -65,8 +65,8 @@ router.post('/:id/submissions/:subId/reprocess', protect, async (req, res) => {
       [subId]
     )
 
-    // Re-queue the grading job
-    await addGradingJob(subId, id, sub.file_url)
+    // Re-run grading synchronously (Vercel-native, no background worker)
+    await processGrading(subId, id, sub.file_url)
 
     res.json({ message: 'Reprocessing started.' })
   } catch (err) {

@@ -1,20 +1,14 @@
-require('dotenv').config()
+// server/utils/grader.js
+// Runs the full grading pipeline INLINE (no background worker) so it works on
+// serverless platforms like Vercel. Extracted from the old worker.js.
 
-const { Worker } = require('bullmq')
-const { getFileBuffer } = require('./utils/supabase')
-const { extractText, extractStudentId } = require('./utils/azure')
-const { gradeSubmission } = require('./utils/groq')
-const db = require('./db/db')
+const db = require('../db/db')
+const { getFileBuffer } = require('./supabase')
+const { extractText, extractStudentId } = require('./azure')
+const { gradeSubmission } = require('./groq')
 const { Resend } = require('resend')
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-
-const connection = {
-  host: process.env.REDIS_HOST || 'localhost',
-  port: process.env.REDIS_PORT || 6379,
-}
-
-console.log('Worker started — waiting for jobs...')
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 // ─── Similarity Check ─────────────────────────────────────────────────────────
 function buildNgrams(text, n = 3) {
@@ -28,7 +22,7 @@ function buildNgrams(text, n = 3) {
 
 function jaccardSimilarity(setA, setB) {
   if (setA.size === 0 || setB.size === 0) return 0
-  const intersection = new Set([...setA].filter(x => setB.has(x)))
+  const intersection = new Set([...setA].filter((x) => setB.has(x)))
   const union = new Set([...setA, ...setB])
   return intersection.size / union.size
 }
@@ -41,10 +35,7 @@ async function runSimilarityCheck(submissionId, sessionId, cleanedText) {
       [sessionId, submissionId]
     )
 
-    if (others.rows.length === 0) {
-      console.log('No other submissions to compare against.')
-      return
-    }
+    if (others.rows.length === 0) return
 
     const currentNgrams = buildNgrams(cleanedText)
     let highestSimilarity = 0
@@ -60,19 +51,14 @@ async function runSimilarityCheck(submissionId, sessionId, cleanedText) {
     }
 
     const similarityPercent = Math.round(highestSimilarity * 100)
-    console.log(`Similarity check: ${similarityPercent}% match with submission ${mostSimilarId}`)
 
     if (similarityPercent > 80) {
-      await db.query(
-        `UPDATE submissions SET flag_status = $1 WHERE id = $2`,
-        [`plagiarism_suspected:${similarityPercent}%_match_with_${mostSimilarId}`, submissionId]
-      )
-      console.log(`⚠ Flagged submission ${submissionId} for plagiarism (${similarityPercent}% match)`)
+      await db.query(`UPDATE submissions SET flag_status = $1 WHERE id = $2`, [
+        `plagiarism_suspected:${similarityPercent}%_match_with_${mostSimilarId}`,
+        submissionId,
+      ])
     } else {
-      await db.query(
-        `UPDATE submissions SET flag_status = $1 WHERE id = $2`,
-        [null, submissionId]
-      )
+      await db.query(`UPDATE submissions SET flag_status = $1 WHERE id = $2`, [null, submissionId])
     }
   } catch (err) {
     console.error('Similarity check error:', err)
@@ -91,14 +77,8 @@ async function checkSessionComplete(sessionId) {
     )
 
     const { total, finished } = result.rows[0]
-    console.log(`Session ${sessionId}: ${finished}/${total} submissions finished`)
-
     if (parseInt(total) > 0 && parseInt(finished) === parseInt(total)) {
-      await db.query(
-        `UPDATE sessions SET status = 'completed' WHERE id = $1`,
-        [sessionId]
-      )
-      console.log(`✅ Session ${sessionId} marked as completed`)
+      await db.query(`UPDATE sessions SET status = 'completed' WHERE id = $1`, [sessionId])
       return true
     }
     return false
@@ -108,8 +88,9 @@ async function checkSessionComplete(sessionId) {
   }
 }
 
-// ─── Send email notification ───────────────────────────────────────────────────
+// ─── Send email notification ──────────────────────────────────────────────────
 async function sendCompletionEmail(sessionId) {
+  if (!resend) return
   try {
     const result = await db.query(
       `SELECT s.title, s.total_marks, u.email, u.full_name as name,
@@ -136,58 +117,34 @@ async function sendCompletionEmail(sessionId) {
       to: data.email,
       subject: `Session "${data.title}" grading complete`,
       html: `<div style="font-family: 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; background: #f8fafc;">
-        ...EMAIL TEMPLATE...
-      </div>`
+        <h2 style="color:#0f172a">Session "${data.title}" grading complete</h2>
+        <p>Total submissions: <strong>${data.total_submissions}</strong></p>
+        <p>Average score: <strong>${avgScore}</strong></p>
+        <p>Highest: <strong>${data.highest ?? 0}</strong> · Lowest: <strong>${data.lowest ?? 0}</strong></p>
+        <p>Flagged for review: <strong>${data.flagged ?? 0}</strong></p>
+      </div>`,
     })
-
-    console.log(`📧 Completion email sent to ${data.email}`)
   } catch (err) {
     console.error('Email send error:', err)
   }
 }
 
-// ─── Main Worker ──────────────────────────────────────────────────────────────
-const worker = new Worker('grading', async (job) => {
-  // ✅ Use fileUrl (full Supabase URL) instead of fileKey (just filename)
-  const { submissionId, sessionId, fileUrl } = job.data
-
-  console.log(`Processing job ${job.id} for submission ${submissionId}`)
-  console.log(`File URL: ${fileUrl}`)
-
-  await db.query(
-    `UPDATE submissions SET status = 'grading' WHERE id = $1`,
-    [submissionId]
-  )
+// ─── Main grading pipeline ────────────────────────────────────────────────────
+async function processGrading(submissionId, sessionId, fileUrl) {
+  await db.query(`UPDATE submissions SET status = 'grading' WHERE id = $1`, [submissionId])
 
   try {
-    // Step 1 — Download file from Supabase
-    // getFileBuffer now accepts full URL and extracts the path automatically
-    console.log(`Downloading file from Supabase: ${fileUrl}`)
-    let fileBuffer
-    try {
-      fileBuffer = await getFileBuffer(fileUrl)
-    } catch (err) {
-      throw new Error(`Supabase download failed: ${err.message}`)
-    }
+    const fileBuffer = await getFileBuffer(fileUrl)
 
-    // Step 2 — Azure CV OCR
-    console.log('Running Azure CV OCR...')
     const ocrResult = await extractText(fileBuffer)
-    if (!ocrResult.success) {
-      throw new Error(`OCR failed: ${JSON.stringify(ocrResult)}`)
-    }
-
+    if (!ocrResult.success) throw new Error(`OCR failed: ${JSON.stringify(ocrResult)}`)
     const text = ocrResult.text
-    console.log(`OCR complete. ${ocrResult.wordCount} words, confidence: ${ocrResult.confidence}%`)
 
-    // Step 3 — Clean text
     const cleanedText = text
       .replace(/\s+/g, ' ')
       .replace(/[^\w\s.,!?;:'"()-]/g, '')
       .trim()
 
-    // Step 4 — Extract Student ID
-    console.log('Extracting student ID...')
     let studentId
     try {
       studentId = await extractStudentId(text)
@@ -195,15 +152,12 @@ const worker = new Worker('grading', async (job) => {
       console.error('Student ID extraction failed:', err)
       studentId = null
     }
-    console.log(`Student ID: ${studentId || 'Not found'}`)
 
-    // Step 5 — Save OCR text + student ID
     await db.query(
       `UPDATE submissions SET ocr_text = $1, cleaned_text = $2, student_id = $3 WHERE id = $4`,
       [text, cleanedText, studentId, submissionId]
     )
 
-    // Step 6 — Fetch session + rubric
     const sessionResult = await db.query(
       `SELECT s.*, r.criteria_json, r.title as rubric_title
        FROM sessions s
@@ -212,52 +166,36 @@ const worker = new Worker('grading', async (job) => {
       [sessionId]
     )
     const session = sessionResult.rows[0]
-    const rubric = session?.rubric_text || (session?.criteria_json ? JSON.stringify(session.criteria_json) : null) || 'Grade this answer based on accuracy, clarity, and completeness.'
+    const rubric =
+      session?.rubric_text ||
+      (session?.criteria_json ? JSON.stringify(session.criteria_json) : null) ||
+      'Grade this answer based on accuracy, clarity, and completeness.'
     const totalMarks = session?.total_marks || 100
 
-    // Step 7 — AI grading
-    console.log('Running AI grading...')
     const gradingResult = await gradeSubmission(cleanedText, rubric, totalMarks)
-    console.log(`AI grading complete. Score: ${gradingResult.score}/${totalMarks}`)
 
     await db.query(
-      `UPDATE submissions 
-       SET ai_score = $1,
-           ai_feedback = $2,
-           final_score = $1,
-           status = 'review_required',
-           graded_at = NOW()
+      `UPDATE submissions
+       SET ai_score = $1, ai_feedback = $2, final_score = $1,
+           status = 'review_required', graded_at = NOW()
        WHERE id = $3`,
       [gradingResult.score, JSON.stringify(gradingResult), submissionId]
     )
 
-    // Step 8 — Similarity check
-    console.log('Running similarity check...')
     await runSimilarityCheck(submissionId, sessionId, cleanedText)
 
-    // Step 9 — Check session completion
     const sessionComplete = await checkSessionComplete(sessionId)
-    if (sessionComplete) {
-      await sendCompletionEmail(sessionId)
-    }
+    if (sessionComplete) await sendCompletionEmail(sessionId)
 
-    console.log(`✅ Job ${job.id} completed for submission ${submissionId}`)
     return { success: true, submissionId, score: gradingResult.score }
-
   } catch (err) {
-    console.error(`Processing failed for submission ${submissionId}:`, err.message)
-    await db.query(
-      `UPDATE submissions SET status = 'error', error_message = $1 WHERE id = $2`,
-      [err.message || JSON.stringify(err), submissionId]
-    )
+    console.error(`Grading failed for submission ${submissionId}:`, err.message)
+    await db.query(`UPDATE submissions SET status = 'error', error_message = $1 WHERE id = $2`, [
+      err.message || JSON.stringify(err),
+      submissionId,
+    ])
     throw err
   }
-}, { connection })
+}
 
-worker.on('completed', (job, result) => {
-  console.log(`✅ Job ${job.id} completed — Score: ${result?.score}`)
-})
-
-worker.on('failed', (job, err) => {
-  console.error(`❌ Job ${job.id} failed:`, err.message)
-})
+module.exports = { processGrading }
