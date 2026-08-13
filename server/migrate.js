@@ -3,6 +3,16 @@ const path = require('path')
 require('dotenv').config()
 const db = require('./db/db')
 
+// ── Diagnostics: make build failures obvious in Vercel logs ──
+const dbUrl = process.env.DATABASE_URL || ''
+if (!dbUrl) {
+  console.error('\n❌ DATABASE_URL is NOT set. Migrations cannot run.')
+  console.error('   Set DATABASE_URL in Vercel → Settings → Environment Variables, then redeploy.\n')
+  process.exit(1)
+}
+const masked = dbUrl.replace(/:([^:@/]+)@/, ':****@')
+console.log(`DATABASE_URL present: ${masked.slice(0, 24)}… (length ${dbUrl.length})`)
+
 async function runMigrations() {
   await db.query(`
     CREATE TABLE IF NOT EXISTS migrations_log (
