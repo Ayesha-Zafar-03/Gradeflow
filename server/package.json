@@ -14,7 +14,7 @@
   "type": "commonjs",
   "dependencies": {
     "@azure/ms-rest-js": "^2.7.0",
-    "@sparticuz/chromium": "^3.9.0",
+    "@sparticuz/chromium": "^138.0.0",
     "@supabase/supabase-js": "^2.97.0",
     "axios": "^1.13.5",
     "bcrypt": "^6.0.0",
