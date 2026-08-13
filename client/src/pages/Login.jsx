@@ -59,7 +59,7 @@ export default function Login() {
         <header style={s.header}>
           <div style={s.logoIcon}><GraduationCap size={28} color="white" /></div>
           <div>
-            <h1 style={s.logoTitle}>Teacher CRM</h1>
+            <h1 style={s.logoTitle}>GradeFlow</h1>
             <p style={s.logoSub}>Assessment Excellence</p>
           </div>
         </header>

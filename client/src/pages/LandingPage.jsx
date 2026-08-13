@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Shield, UserCheck, Zap, Upload, FileBarChart, Star, ArrowRight, CheckCircle, Sparkles } from 'lucide-react'
+import { BookOpen, UserCheck, Zap, Upload, FileBarChart, Star, ArrowRight, CheckCircle, Sparkles } from 'lucide-react'
 
 const injectFont = () => {
   if (!document.getElementById('plus-jakarta-font')) {
@@ -78,7 +78,6 @@ export default function LandingPage() {
   ]
 
   const portalCards = [
-    { id: 'admin', icon: Shield, label: 'ADMIN', title: 'Admin Portal', desc: 'Manage teachers, monitor sessions & system analytics', path: '/admin/login', accent: '#6366f1' },
     { id: 'teacher', icon: BookOpen, label: 'TEACHER', title: 'Teacher Portal', desc: 'Access your dashboard, sessions & AI-graded assessments', path: '/login', accent: 'rgb(99,148,89)' },
   ]
 
@@ -174,7 +173,7 @@ export default function LandingPage() {
             <UserCheck size={20} color="white" />
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 15, color: '#0f172a', letterSpacing: '-0.3px' }}>Teacher CRM</div>
+            <div style={{ fontWeight: 800, fontSize: 15, color: '#0f172a', letterSpacing: '-0.3px' }}>GradeFlow</div>
             <div style={{ fontSize: 9.5, color: 'rgb(99,148,89)', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase' }}>Assessment Platform</div>
           </div>
         </div>
@@ -424,7 +423,7 @@ export default function LandingPage() {
                 <div style={{ width: 38, height: 38, borderRadius: 12, background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,130,70))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <UserCheck size={19} color="white" />
                 </div>
-                <div style={{ fontWeight: 800, fontSize: 15, color: '#fff', letterSpacing: '-0.2px' }}>Teacher CRM</div>
+                <div style={{ fontWeight: 800, fontSize: 15, color: '#fff', letterSpacing: '-0.2px' }}>GradeFlow</div>
               </div>
               <p style={{ fontSize: 13, color: '#475569', maxWidth: 230, lineHeight: 1.68, margin: 0, fontWeight: 500 }}>AI-powered grading and assessment management for modern teachers.</p>
             </div>
@@ -444,7 +443,7 @@ export default function LandingPage() {
             ))}
           </div>
           <div style={{ borderTop: '1px solid #1a2236', paddingTop: 26, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
-            <div style={{ fontSize: 13, color: '#475569', fontWeight: 500 }}>© {new Date().getFullYear()} Teacher CRM. All rights reserved.</div>
+            <div style={{ fontSize: 13, color: '#475569', fontWeight: 500 }}>© {new Date().getFullYear()} GradeFlow. All rights reserved.</div>
             <div style={{ display: 'flex', gap: 7 }}>
               {['AI Grading', 'Azure OCR', 'Groq LLM'].map(t => (
                 <span key={t} style={{ fontSize: 11, fontWeight: 700, padding: '3px 11px', borderRadius: 999, background: 'rgba(132,177,121,0.14)', color: 'rgb(162,203,139)', border: '1px solid rgba(132,177,121,0.2)' }}>{t}</span>

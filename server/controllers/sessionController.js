@@ -306,7 +306,7 @@ const exportSessionPDF = async (req, res) => {
     <body>
       <div class="header">
         <div>
-          <div class="logo">Teacher CRM · Session Report</div>
+          <div class="logo">GradeFlow · Session Report</div>
           <div class="title">${session.title}</div>
           <div class="subtitle">Total Marks: ${total} · ${submissions.length} Submissions</div>
         </div>
@@ -327,7 +327,7 @@ const exportSessionPDF = async (req, res) => {
         </thead>
         <tbody>${tableRows}</tbody>
       </table>
-      <div class="footer">Teacher CRM · Automated Grading Platform · Confidential</div>
+      <div class="footer">GradeFlow · Automated Grading Platform · Confidential</div>
     </body>
     </html>`
 

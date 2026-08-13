@@ -90,7 +90,7 @@ const signup = async (req, res) => {
     res.status(201).json({ data: { user, workspace, access_token, refresh_token } });
   } catch (err) {
     console.error('Signup error:', err.message);
-    res.status(500).json({ error: 'Internal server error.' });
+    res.status(500).json({ error: err.message || 'Internal server error.' });
   }
 };
 

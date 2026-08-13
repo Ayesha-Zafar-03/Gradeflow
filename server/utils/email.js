@@ -17,9 +17,9 @@ const transporter = nodemailer.createTransport({
 const sendOTPEmail = async (email, otp) => {
   try {
     await transporter.sendMail({
-      from: `"Teacher CRM" <${process.env.GMAIL_USER}>`,
+      from: `"GradeFlow" <${process.env.GMAIL_USER}>`,
       to: email,
-      subject: 'Verify your email — Teacher CRM',
+      subject: 'Verify your email — GradeFlow',
       html: `
         <div style="font-family: 'Segoe UI', sans-serif; max-width: 420px; margin: 0 auto; padding: 32px; background: #f8fafc; border-radius: 16px;">
           <div style="background: #fff; border-radius: 12px; padding: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">

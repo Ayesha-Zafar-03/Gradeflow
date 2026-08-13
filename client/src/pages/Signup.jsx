@@ -88,7 +88,7 @@ export default function Signup() {
         <header style={s.header}>
           <div style={s.logoIcon}><GraduationCap size={24} color="white" /></div>
           <div>
-            <h1 style={s.heading}>Join TeacherCRM</h1>
+            <h1 style={s.heading}>Join GradeFlow</h1>
             <p style={s.subheading}>Empowering teachers with smart assessments</p>
           </div>
         </header>

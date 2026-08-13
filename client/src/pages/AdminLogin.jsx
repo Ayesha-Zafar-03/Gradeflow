@@ -65,7 +65,7 @@ export default function AdminLogin() {
             <ShieldCheck size={28} color="white" />
           </div>
           <div>
-            <h1 style={s.logoTitle}>Teacher CRM</h1>
+            <h1 style={s.logoTitle}>GradeFlow</h1>
             <div style={s.adminBadge}>
               <div style={s.badgePulse} /> Admin Console
             </div>

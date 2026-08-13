@@ -1,8 +1,10 @@
 const { Pool } = require('pg')
 require('dotenv').config()
 
-// Use SSL when connecting to a cloud Postgres (Supabase/Neon/RDS)
-const useSsl = /supabase|neon|sslmode=require|amazonaws/.test(process.env.DATABASE_URL || '')
+// Use SSL for cloud Postgres. On Vercel (NODE_ENV=production) it's always required.
+const useSsl =
+  process.env.NODE_ENV === 'production' ||
+  /supabase|neon|sslmode=require|amazonaws/.test(process.env.DATABASE_URL || '')
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,

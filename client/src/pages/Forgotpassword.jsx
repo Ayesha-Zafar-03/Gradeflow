@@ -302,7 +302,7 @@ export default function ForgotPassword() {
             <GraduationCap size={20} color="white" />
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 15, color: '#0f172a' }}>Teacher CRM</div>
+            <div style={{ fontWeight: 800, fontSize: 15, color: '#0f172a' }}>GradeFlow</div>
             <div style={{ fontSize: 10, color: '#64748b' }}>Assessment Platform</div>
           </div>
         </div>

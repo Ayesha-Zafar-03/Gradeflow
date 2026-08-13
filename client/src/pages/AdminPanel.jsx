@@ -241,7 +241,7 @@ export default function AdminPanel() {
           <div style={s.navLogo}>
             <div style={s.logoBox}><Shield size={18} color="rgb(80,130,70)" /></div>
             <div>
-              <div style={s.logoTitle}>Teacher CRM</div>
+              <div style={s.logoTitle}>GradeFlow</div>
               <div style={s.logoSub}>Admin Console</div>
             </div>
           </div>

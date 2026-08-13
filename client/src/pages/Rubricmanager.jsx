@@ -301,7 +301,7 @@ export default function RubricManager() {
                       <GraduationCap size={20} color="white" />
                     </div>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Teacher CRM</div>
+                      <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>GradeFlow</div>
                       <div style={{ fontSize: 10, color: '#94a3b8' }}>Assessment Platform</div>
                     </div>
                   </div>

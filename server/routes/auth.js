@@ -65,13 +65,13 @@ router.post('/forgot-password', otpLimiter, async (req, res) => {
     otpStore[email.toLowerCase()] = { otp, expiresAt }
 
     await transporter.sendMail({
-      from: `"Teacher CRM" <${process.env.EMAIL_USER}>`,
+      from: `"GradeFlow" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: 'Your Password Reset Code',
       html: `
         <div style="font-family:'Segoe UI',sans-serif;max-width:480px;margin:0 auto;padding:32px;background:#f8faf7;border-radius:16px;">
           <h2 style="color:#0f172a;margin:0 0 8px;text-align:center;">Password Reset</h2>
-          <p style="color:#64748b;font-size:14px;text-align:center;margin:0 0 24px;">Use this code to reset your Teacher CRM password</p>
+          <p style="color:#64748b;font-size:14px;text-align:center;margin:0 0 24px;">Use this code to reset your GradeFlow password</p>
           <div style="background:rgb(232,245,189);border-radius:12px;padding:28px;text-align:center;margin-bottom:24px;">
             <span style="font-size:42px;font-weight:800;letter-spacing:12px;color:rgb(80,130,70);">${otp}</span>
           </div>

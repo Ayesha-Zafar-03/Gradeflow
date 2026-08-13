@@ -17,7 +17,7 @@ export default function Sidebar() {
   return (
     <div className="w-64 min-h-screen bg-[#1E3A5F] text-white flex flex-col fixed left-0 top-0">
       <div className="p-6 border-b border-blue-800">
-        <h1 className="text-lg font-bold">Teacher CRM</h1>
+        <h1 className="text-lg font-bold">GradeFlow</h1>
         <p className="text-xs text-blue-300 mt-1">Assessment Platform</p>
       </div>
 
