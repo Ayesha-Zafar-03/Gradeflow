@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const pool = require('../db/db');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/jwt');
 const { sendOTPEmail } = require('../utils/email');
@@ -249,5 +250,66 @@ const logout = async (req, res) => {
   res.json({ message: 'Logged out successfully.' });
 };
 
+const googleAuth = async (req, res) => {
+  const { token } = req.body;
+  if (!token) return res.status(400).json({ error: 'Google token is required.' });
+  try {
+    const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${token}`);
+    const payload = await googleRes.json();
+    if (payload.error || payload.error_description) {
+      return res.status(401).json({ error: 'Invalid Google token.' });
+    }
+    if (process.env.GOOGLE_CLIENT_ID && payload.aud !== process.env.GOOGLE_CLIENT_ID) {
+      return res.status(401).json({ error: 'Token audience mismatch.' });
+    }
+    if (payload.email_verified === 'false' || payload.email_verified === false) {
+      return res.status(401).json({ error: 'Email not verified with Google.' });
+    }
 
-module.exports = { signup, verifyEmail, login, refresh, logout, resendOtp };
+    const email = payload.email;
+    const fullName = payload.name || email.split('@')[0];
+
+    let userResult = await pool.query('SELECT * FROM public.users WHERE email = $1', [email]);
+    let user;
+    if (userResult.rows.length === 0) {
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
+      const newUser = await pool.query(
+        `INSERT INTO public.users (email, password_hash, full_name, is_email_verified)
+         VALUES ($1, $2, $3, true) RETURNING id, email, full_name, is_email_verified, plan`,
+        [email, passwordHash, fullName]
+      );
+      user = newUser.rows[0];
+      await pool.query(
+        `INSERT INTO public.workspaces (owner_user_id, name) VALUES ($1, $2)`,
+        [user.id, `${fullName}'s Workspace`]
+      );
+    } else {
+      user = userResult.rows[0];
+      if (!user.is_email_verified) {
+        await pool.query('UPDATE public.users SET is_email_verified = true WHERE id = $1', [user.id]);
+        user.is_email_verified = true;
+      }
+    }
+
+    const access_token = generateAccessToken(user.id);
+    const refresh_token = generateRefreshToken(user.id);
+    res.json({
+      data: {
+        access_token,
+        refresh_token,
+        user: {
+          id: user.id,
+          email: user.email,
+          full_name: user.full_name,
+          is_email_verified: user.is_email_verified,
+          plan: user.plan,
+        },
+      },
+    });
+  } catch (err) {
+    console.error('Google auth error:', err.message);
+    res.status(500).json({ error: err.message || 'Google authentication failed.' });
+  }
+};
+
+module.exports = { signup, verifyEmail, login, refresh, logout, resendOtp, googleAuth };

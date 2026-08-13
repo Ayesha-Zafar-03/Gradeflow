@@ -40,8 +40,19 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('refreshToken')
   }
 
+  const googleLogin = async (token) => {
+    const res = await axios.post('/auth/google', { token })
+    const { access_token, refresh_token, user } = res.data.data
+    setUser(user)
+    setAccessToken(access_token)
+    localStorage.setItem('user', JSON.stringify(user))
+    localStorage.setItem('accessToken', access_token)
+    localStorage.setItem('refreshToken', refresh_token)
+    return user
+  }
+
   return (
-    <AuthContext.Provider value={{ user, accessToken, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, accessToken, login, googleLogin, logout, loading }}>
       {children}
     </AuthContext.Provider>
   )

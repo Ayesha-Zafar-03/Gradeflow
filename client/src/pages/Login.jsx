@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { GoogleLogin } from '@react-oauth/google'
 import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, ChevronLeft } from 'lucide-react'
 
 export default function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, googleLogin } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -21,6 +22,19 @@ export default function Login() {
       navigate('/dashboard')
     } catch (err) {
       setError(err.response?.data?.error || 'Invalid email or password')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGoogle = async (credentialResponse) => {
+    setError('')
+    setLoading(true)
+    try {
+      await googleLogin(credentialResponse.credential)
+      navigate('/dashboard')
+    } catch (err) {
+      setError(err.response?.data?.error || 'Google sign-in failed. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -148,6 +162,17 @@ export default function Login() {
               </div>
             )}
           </button>
+
+          <div style={s.googleWrap}>
+            <GoogleLogin
+              onSuccess={handleGoogle}
+              onError={() => setError('Google sign-in failed. Please try again.')}
+              useOneTap={false}
+              theme="outline"
+              size="large"
+              width="100%"
+            />
+          </div>
         </form>
 
         <div style={s.footer}>
@@ -201,6 +226,7 @@ const s = {
   
   submitBtn: { cursor: 'pointer', border: 'none', borderRadius: 18, background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,140,70))', padding: '16px', color: '#fff', fontSize: 16, fontWeight: 800, transition: 'all 0.3s' },
   btnContent: { display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center' },
+  googleWrap: { marginTop: 4, display: 'flex', justifyContent: 'center' },
   
   loaderWrap: { display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center' },
   spinner: { width: 20, height: 20, border: '3px solid rgba(255,255,255,0.3)', borderTop: '3px solid #fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' },

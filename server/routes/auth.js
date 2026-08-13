@@ -4,7 +4,7 @@ const rateLimit  = require('express-rate-limit')
 const nodemailer = require('nodemailer')
 const crypto     = require('crypto')
 const bcrypt     = require('bcrypt')
-const { signup, verifyEmail, login, refresh, logout, resendOtp } = require('../controllers/authController')
+const { signup, verifyEmail, login, refresh, logout, resendOtp, googleAuth } = require('../controllers/authController')
 
 // ── Rate limiters ──────────────────────────────────────────────────────────
 const loginLimiter = rateLimit({
@@ -40,6 +40,7 @@ router.post('/signup',       signup)
 router.post('/verify-email', verifyEmail)
 router.post('/login',        loginLimiter, login)
 router.post('/resend-otp',   resendOtp)
+router.post('/google',       googleAuth)
 router.post('/refresh',      refresh)
 router.post('/logout',       logout)
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { authAPI } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import { GoogleLogin } from '@react-oauth/google'
 import { 
   GraduationCap, User, Mail, Lock, Building2, 
   Eye, EyeOff, ArrowRight, AlertCircle, CheckCircle, 
@@ -9,6 +11,7 @@ import {
 
 export default function Signup() {
   const navigate = useNavigate()
+  const { googleLogin } = useAuth()
   const [form, setForm] = useState({ full_name: '', email: '', password: '', school_name: '' })
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
@@ -36,6 +39,17 @@ export default function Signup() {
       navigate('/verify-email', { state: { email: form.email } })
     } catch (err) {
       setServerError(err.response?.data?.message || err.response?.data?.error || 'Signup failed. Please try again.')
+    } finally { setLoading(false) }
+  }
+
+  const handleGoogle = async (credentialResponse) => {
+    setServerError('')
+    setLoading(true)
+    try {
+      await googleLogin(credentialResponse.credential)
+      navigate('/dashboard')
+    } catch (err) {
+      setServerError(err.response?.data?.error || 'Google sign-up failed. Please try again.')
     } finally { setLoading(false) }
   }
 
@@ -175,6 +189,23 @@ export default function Signup() {
               </div>
             )}
           </button>
+
+          <div style={s.googleDivider}>
+            <span style={s.googleDividerLine} />
+            <span>OR</span>
+            <span style={s.googleDividerLine} />
+          </div>
+
+          <div style={s.googleWrap}>
+            <GoogleLogin
+              onSuccess={handleGoogle}
+              onError={() => setServerError('Google sign-up failed. Please try again.')}
+              useOneTap={false}
+              theme="outline"
+              size="large"
+              width="100%"
+            />
+          </div>
         </form>
 
         <footer style={s.footer}>
@@ -224,6 +255,10 @@ const s = {
   legalLink: { color: 'rgb(80,140,70)', fontWeight: 800, cursor: 'pointer' },
   
   submitBtn: { display: 'flex', justifyContent: 'center', alignItems: 'center', background: 'linear-gradient(135deg, rgb(132,177,121), rgb(80,140,70))', color: '#fff', border: 'none', borderRadius: 14, padding: '14px', fontSize: 16, fontWeight: 800, cursor: 'pointer', transition: 'all 0.3s', marginTop: 10 },
+  
+  googleDivider: { display: 'flex', alignItems: 'center', gap: 12, margin: '8px 0 0', fontSize: 11, color: '#94a3b8', fontWeight: 800, letterSpacing: '1px' },
+  googleDividerLine: { flex: 1, height: 1, background: 'rgb(241, 248, 222)' },
+  googleWrap: { display: 'flex', justifyContent: 'center' },
   
   loader: { width: 18, height: 18, border: '3px solid rgba(255,255,255,0.3)', borderTop: '3px solid #fff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' },
   
