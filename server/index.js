@@ -33,6 +33,10 @@ app.get('/', (req, res) => res.json({ message: 'Teacher Assessment CRM API is ru
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }))
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`)
-})
+module.exports = app
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`)
+  })
+}
